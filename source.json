@@ -20,6 +20,15 @@
       "versions": [
         {
           "version": "0.72.0",
+          "buildVersion": "33",
+          "date": "2026-12-10T04:47:36Z",
+          "localizedDescription": "App icon added.",
+          "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/barlog-0.72.0-33.ipa",
+          "size": 2713436,
+          "minOSVersion": "26.0"
+        },
+        {
+          "version": "0.72.0",
           "buildVersion": "32",
           "date": "2026-12-10T04:18:48Z",
           "localizedDescription": "Live activities, streak gradient and timing, entry popup fixes.",
