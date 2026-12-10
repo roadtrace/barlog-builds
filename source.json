@@ -20,6 +20,15 @@
       "versions": [
         {
           "version": "0.72.0",
+          "buildVersion": "103",
+          "date": "2026-12-10T10:51:47Z",
+          "localizedDescription": "Entry popup: easier stepper taps",
+          "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/barlog-0.72.0-103.ipa",
+          "size": 2847027,
+          "minOSVersion": "26.0"
+        },
+        {
+          "version": "0.72.0",
           "buildVersion": "102",
           "date": "2026-12-10T10:34:59Z",
           "localizedDescription": "Today: set details layout",
@@ -34,15 +43,6 @@
           "localizedDescription": "Add app source and free build workflow",
           "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/barlog-0.72.0-101.ipa",
           "size": 2844511,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "0.72.0",
-          "buildVersion": "40",
-          "date": "2026-12-10T07:28:43Z",
-          "localizedDescription": "Trophies as in the original, finish popup from the session bar, flat live-activity buttons.",
-          "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/barlog-0.72.0-40.ipa",
-          "size": 2837213,
           "minOSVersion": "26.0"
         }
       ],
