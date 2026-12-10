@@ -17,8 +17,21 @@
       "tintColor": "#F8D748",
       "category": "utilities",
       "screenshots": [],
-      "versions": [],
-      "appPermissions": { "entitlements": [], "privacy": {} }
+      "versions": [
+        {
+          "version": "0.72.0",
+          "buildVersion": "32",
+          "date": "2026-12-10T04:18:48Z",
+          "localizedDescription": "Live activities, streak gradient and timing, entry popup fixes.",
+          "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/barlog-0.72.0-32.ipa",
+          "size": 1562140,
+          "minOSVersion": "26.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {}
+      }
     }
   ],
   "news": []
