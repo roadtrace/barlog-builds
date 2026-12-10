@@ -21,6 +21,7 @@ struct TodayContent: View {
     let muscleId: String?
     @State private var calendar = false
     @State private var editingSet: String?
+    @State private var openingExercise: String?
     @State private var editingSession: String?
     @State private var entry: EntryRequest?
 
@@ -32,6 +33,7 @@ struct TodayContent: View {
         }
         .navigationDestination(item: $editingSet) { id in EditSetView(setId: id, workoutId: nil, path: .constant([]), entry: $entry) }
         .navigationDestination(item: $editingSession) { id in SessionEditor(sessionId: id) }
+        .navigationDestination(item: $openingExercise) { id in HistoryView(exerciseId: id, workoutId: nil, path: .constant([]), entry: $entry) }
         .sheet(item: $entry) { EntrySheet(request: $0) }
     }
 
@@ -66,21 +68,39 @@ struct TodayContent: View {
             .accessibilityLabel("Daily statistics for \(selected)")
             if !stats.logs.isEmpty {
                 Section {
-                    ForEach(stats.exerciseIds, id: \.self) { id in
-                        let logs = stats.logs.filter { $0.exerciseId == id }
-                        let top = logs.max { Progress.kg($0) != Progress.kg($1) ? Progress.kg($0) < Progress.kg($1) : $0.reps < $1.reps }
-                        Button { if let first = logs.first { editingSet = first.id } } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(app.data.exercise(id)?.name ?? "Unavailable exercise").foregroundStyle(.primary)
-                                if let top {
-                                    Text("\(logs.count) \(logs.count == 1 ? "set" : "sets"): " + (top.reps > 0 ? "\(top.reps) rep " : "")
-                                         + "\(Format.weight(top, unit)) \(unit.rawValue)").foregroundStyle(.secondary)
+                    // Copy of the web app's Set Details (TodayPage.tsx + .today-details CSS), same as the original:
+                    // one card; each exercise name, then every set on its own line ("8 rep · 65 kg") with its note.
+                    VStack(alignment: .leading, spacing: 2) {
+                        ForEach(stats.exerciseIds, id: \.self) { id in
+                            VStack(alignment: .leading, spacing: 0) {
+                                Button { openingExercise = id } label: {
+                                    Text(app.data.exercise(id)?.name ?? "Unavailable exercise")
+                                        .foregroundStyle(.primary)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                ForEach(stats.logs.filter { $0.exerciseId == id }, id: \.id) { set in
+                                    Button { editingSet = set.id } label: {
+                                        VStack(alignment: .leading, spacing: 0) {
+                                            Text((set.reps > 0 ? "\(set.reps) rep · " : "")
+                                                 + (set.durationSeconds.map { $0 > 0 ? "\($0) sec · " : "" } ?? "")
+                                                 + "\(Format.weight(set, unit)) \(unit.rawValue)")
+                                            if !set.notes.isEmpty { Text(set.notes) }
+                                        }
+                                        .foregroundStyle(.secondary)
+                                        .padding(.vertical, 2)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .contentShape(Rectangle())
+                                    }
+                                    .buttonStyle(.plain)
                                 }
                             }
-                            .padding(.vertical, 4)
                         }
-                        .tint(.primary)
                     }
+                    .font(.system(size: 14))
+                    .lineSpacing(1)
+                    .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
                 } header: {
                     Text("Set Details").font(.title2.weight(.bold)).foregroundStyle(Color.primary).textCase(nil)
                 }
