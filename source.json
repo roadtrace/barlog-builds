@@ -3,7 +3,7 @@
   "identifier": "io.barlog.source",
   "subtitle": "Test builds",
   "description": "Test builds of Barlog, a workout log.",
-  "iconURL": "https://raw.githubusercontent.com/roadtrace/barlog-builds/main/icon.png",
+  "iconURL": "https://roadtrace.github.io/barlog-builds/icon.png",
   "website": "https://github.com/roadtrace/barlog-builds",
   "tintColor": "#F8D748",
   "apps": [
@@ -13,7 +13,7 @@
       "developerName": "roadtrace",
       "subtitle": "Workout log",
       "localizedDescription": "Test builds of a workout log.",
-      "iconURL": "https://raw.githubusercontent.com/roadtrace/barlog-builds/main/icon.png",
+      "iconURL": "https://roadtrace.github.io/barlog-builds/icon.png",
       "tintColor": "#F8D748",
       "category": "utilities",
       "screenshots": [],
