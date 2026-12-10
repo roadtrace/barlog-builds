@@ -1,7 +1,13 @@
 name: Build IPA
 
 on:
+  # Screenshots run only on request: Actions > Build IPA > Run workflow > tick "screenshots".
   workflow_dispatch:
+    inputs:
+      screenshots:
+        description: Take dark and light screenshots of every screen (about 4 extra minutes)
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -86,6 +92,7 @@ jobs:
             MARKETING_VERSION="$APP_VERSION" CURRENT_PROJECT_VERSION="$BUILD" \
             | tee app-build/xcodebuild-test.log
       - name: Screenshots with demo data (iOS Simulator)
+        if: inputs.screenshots == true
         continue-on-error: true
         shell: bash
         run: |
@@ -104,6 +111,7 @@ jobs:
           fi
           ls -la app-build/screenshots
       - name: Screenshots
+        if: inputs.screenshots == true
         uses: actions/upload-artifact@v4
         with:
           name: Barlog-screenshots-${{ github.run_number }}
