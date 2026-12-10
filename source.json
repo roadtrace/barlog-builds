@@ -20,6 +20,15 @@
       "versions": [
         {
           "version": "0.72.0",
+          "buildVersion": "104",
+          "date": "2026-12-10T11:11:40Z",
+          "localizedDescription": "Rest GO live activity, livelier alerts, streak celebration",
+          "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/barlog-0.72.0-104.ipa",
+          "size": 2861420,
+          "minOSVersion": "26.0"
+        },
+        {
+          "version": "0.72.0",
           "buildVersion": "103",
           "date": "2026-12-10T10:51:47Z",
           "localizedDescription": "Entry popup: easier stepper taps",
@@ -34,15 +43,6 @@
           "localizedDescription": "Today: set details layout",
           "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/barlog-0.72.0-102.ipa",
           "size": 2846861,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "0.72.0",
-          "buildVersion": "101",
-          "date": "2026-12-10T09:59:44Z",
-          "localizedDescription": "Add app source and free build workflow",
-          "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/barlog-0.72.0-101.ipa",
-          "size": 2844511,
           "minOSVersion": "26.0"
         }
       ],
