@@ -406,10 +406,12 @@ private struct SettingsPageView: View {
         Section("Workout Goal") {
             Stepper("\(goal) workouts per week", value: Binding(get: { goal }, set: { value in save { $0.streakGoal = value } }), in: 1...7)
         }
-        Section("Notifications") {
-            Toggle("Daily Congratulations", isOn: Binding(get: { app.preferences.streakCongratulations ?? false }, set: { on in
+        Section {
+            Toggle("Streak Celebration", isOn: Binding(get: { app.preferences.streakCongratulations ?? false }, set: { on in
                 withPermission(on) { $0.streakCongratulations = on }
             }))
+        } header: { Text("Notifications") } footer: {
+            Text("A notification right after the first set of the day that keeps your streak going.")
         }
     }
 

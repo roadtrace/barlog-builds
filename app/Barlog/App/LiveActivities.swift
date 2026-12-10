@@ -7,6 +7,8 @@ import SwiftUI
 @MainActor
 final class LiveActivityController {
     static let shared = LiveActivityController()
+    /// How long the rest activity stays on screen in its "GO" state after the rest ran out.
+    static let overtimeLimitMs: Int64 = 30 * 60_000
 
     private struct Snapshot: Sendable {
         struct Session: Sendable {
@@ -40,11 +42,13 @@ final class LiveActivityController {
             }
             working = false
         }
-        // The rest activity ends itself when the timer runs out while the app is open.
+        // The rest activity shows "GO" after the timer runs out and ends itself overtimeLimit later while the app is open.
         expiry?.cancel()
-        if let end = pending?.restEnd ?? app.data.preferences.restTimer.map({ Date(timeIntervalSince1970: Double($0.endsAtMs) / 1000) }), end > Date() {
+        let overtime = Double(Self.overtimeLimitMs) / 1000
+        if let end = pending?.restEnd ?? app.data.preferences.restTimer.map({ Date(timeIntervalSince1970: Double($0.endsAtMs) / 1000) }),
+           end.addingTimeInterval(overtime) > Date() {
             expiry = Task { [weak self, weak app] in
-                try? await Task.sleep(for: .seconds(end.timeIntervalSinceNow + 0.5))
+                try? await Task.sleep(for: .seconds(end.addingTimeInterval(overtime).timeIntervalSinceNow + 0.5))
                 guard !Task.isCancelled, let app else { return }
                 self?.sync(app)
             }
@@ -105,7 +109,7 @@ final class LiveActivityController {
                 state: .init(startedAt: Date().addingTimeInterval(-elapsed), elapsed: elapsed, paused: paused, inactivityPeriodMs: period),
                 staleDate: stale)
         }
-        if let t = data.preferences.restTimer, t.endsAtMs > nowMs {
+        if let t = data.preferences.restTimer, t.endsAtMs + Self.overtimeLimitMs > nowMs {
             result.restStart = Date(timeIntervalSince1970: Double(t.startedAtMs) / 1000)
             result.restEnd = Date(timeIntervalSince1970: Double(t.endsAtMs) / 1000)
         }

@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UserNotifications
 
 @main
 struct BarlogApp: App {
@@ -15,6 +16,7 @@ struct BarlogApp: App {
         // A Live Activity button can launch the app in the background with no window, so the
         // button handler is installed here rather than when the first screen appears.
         LiveActivityController.shared.install(model)
+        UNUserNotificationCenter.current().delegate = NotificationPresenter.shared
     }
 
     var body: some Scene {

@@ -126,9 +126,43 @@ struct RestProgress: View {
     }
 }
 
+/// The rest is over: the countdown is replaced by "GO" and a timer counting up since the end.
+private func restIsOver(_ context: ActivityViewContext<RestActivityAttributes>) -> Bool {
+    context.isStale || context.state.endsAt <= Date()
+}
+
+struct RestOvertime: View {
+    let end: Date
+    var body: some View {
+        Text("+\(Text(end, style: .timer))").monospacedDigit().multilineTextAlignment(.trailing).lineLimit(1).minimumScaleFactor(0.7)
+    }
+}
+
+struct RestGo: View {
+    let context: ActivityViewContext<RestActivityAttributes>
+    var body: some View {
+        HStack(spacing: 10) {
+            Button(intent: CancelRestIntent(endsAt: context.state.endsAt)) {
+                Image(systemName: "xmark").font(.system(size: 22, weight: .medium)).foregroundStyle(Color.white)
+                    .frame(width: 44, height: 44).glassBadge(Color.white.opacity(0.18), in: Circle())
+            }.accessibilityLabel("Cancel rest timer")
+            Image(systemName: "bolt.fill").font(.system(size: 18)).foregroundStyle(Color.black)
+                .frame(width: 40, height: 40).background(timerGreen, in: Circle())
+            Text("GO · Next set").font(.system(size: 16, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8).layoutPriority(1)
+            RestOvertime(end: context.state.endsAt)
+                .font(.system(size: 32, weight: .regular))
+                .frame(maxWidth: .infinity, alignment: .trailing)
+        }.foregroundStyle(timerGreen).buttonStyle(.plain)
+    }
+}
+
 struct RestControls: View {
     let context: ActivityViewContext<RestActivityAttributes>
     var body: some View {
+        if restIsOver(context) { RestGo(context: context) } else { countdown }
+    }
+
+    @ViewBuilder private var countdown: some View {
         let start = context.state.startedAt ?? context.attributes.startedAt
         HStack(spacing: 10) {
             Button(intent: CancelRestIntent(endsAt: context.state.endsAt)) {
@@ -153,11 +187,23 @@ struct BarlogRestWidget: Widget {
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.center) { RestControls(context: context) }
             } compactLeading: {
-                RestProgress(start: start, end: context.state.endsAt).controlSize(.mini).frame(width: 18, height: 18)
+                if restIsOver(context) {
+                    Image(systemName: "bolt.fill").foregroundStyle(timerGreen)
+                } else {
+                    RestProgress(start: start, end: context.state.endsAt).controlSize(.mini).frame(width: 18, height: 18)
+                }
             } compactTrailing: {
-                RestCountdown(start: start, end: context.state.endsAt).frame(width: 65).foregroundStyle(timerGreen)
+                if restIsOver(context) {
+                    RestOvertime(end: context.state.endsAt).frame(width: 65).foregroundStyle(timerGreen)
+                } else {
+                    RestCountdown(start: start, end: context.state.endsAt).frame(width: 65).foregroundStyle(timerGreen)
+                }
             } minimal: {
-                RestProgress(start: start, end: context.state.endsAt).controlSize(.mini).frame(width: 18, height: 18)
+                if restIsOver(context) {
+                    Image(systemName: "bolt.fill").foregroundStyle(timerGreen)
+                } else {
+                    RestProgress(start: start, end: context.state.endsAt).controlSize(.mini).frame(width: 18, height: 18)
+                }
             }.keylineTint(timerGreen)
         }
     }
