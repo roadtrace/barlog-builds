@@ -367,6 +367,8 @@ private struct StepButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol).font(.title3.weight(.light)).frame(width: 30, height: 56)
+                // A plain button only reacts on the glyph's pixels; make the whole 30 x 56 pt box tappable.
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .foregroundStyle(.secondary)
@@ -375,16 +377,18 @@ private struct StepButton: View {
 }
 
 /// One weight stepper row: "- 2.5 +".
+/// Each button is tappable 7 pt beyond its sides and 4 pt above and below (half of the 8 pt row gap),
+/// without changing the layout.
 private struct WeightStepRow: View {
     let step: Double
     let onStep: (Double) -> Void
 
     var body: some View {
         HStack(spacing: 0) {
-            Button { onStep(-step) } label: { Image(systemName: "minus").frame(width: 20, height: 24) }
+            Button { onStep(-step) } label: { Image(systemName: "minus").frame(width: 20, height: 24).padding(.horizontal, 7).padding(.vertical, 4).contentShape(Rectangle()).padding(.horizontal, -7).padding(.vertical, -4) }
                 .accessibilityLabel("Remove")
             Text(Units.numberString(step)).font(.caption).foregroundStyle(.secondary).frame(minWidth: 17)
-            Button { onStep(step) } label: { Image(systemName: "plus").frame(width: 20, height: 24) }
+            Button { onStep(step) } label: { Image(systemName: "plus").frame(width: 20, height: 24).padding(.horizontal, 7).padding(.vertical, 4).contentShape(Rectangle()).padding(.horizontal, -7).padding(.vertical, -4) }
                 .accessibilityLabel("Add")
         }
         .buttonStyle(.plain)
