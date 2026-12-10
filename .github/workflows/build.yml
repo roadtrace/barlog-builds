@@ -1,0 +1,184 @@
+name: Build IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - '.github/workflows/build.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build
+  cancel-in-progress: false
+
+env:
+  XCODEGEN_VERSION: 2.42.0
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select newest Xcode and report toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Installed Xcode versions:"; ls -d /Applications/Xcode*.app
+          newest=$(ls -d /Applications/Xcode_*.app | sed -E 's#.*/Xcode_([0-9.]+)\.app#\1#' | grep -E '^[0-9]+(\.[0-9]+)*$' | sort -V | tail -1)
+          sudo xcode-select -s "/Applications/Xcode_${newest}.app/Contents/Developer"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i ios
+          major=$(xcodebuild -version | awk '/^Xcode/{split($2,v,"."); print v[1]}')
+          if [ "$major" -lt 26 ]; then echo "Xcode 26 or newer is required (iOS 26 SDK)."; exit 1; fi
+      - name: Set version and build number
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_VERSION=$(cat app/VERSION)
+          BUILD=$((GITHUB_RUN_NUMBER + 100))
+          echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
+          echo "BUILD=$BUILD" >> "$GITHUB_ENV"
+          echo "Version $APP_VERSION, build $BUILD"
+      - name: Install pinned XcodeGen
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL -o xcodegen.zip "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          unzip -q xcodegen.zip -d "$RUNNER_TEMP/xcodegen"
+          echo "$RUNNER_TEMP/xcodegen/xcodegen/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/xcodegen/xcodegen/bin/xcodegen" --version
+      - name: Generate Xcode project
+        run: xcodegen generate --spec app/project.yml
+      - name: Unit tests (iOS Simulator)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p app-build
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          data = json.load(sys.stdin)["devices"]
+          def version(runtime):
+              m = re.search(r"iOS-(\d+)-(\d+)", runtime)
+              return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+          for runtime in sorted(data, key=version, reverse=True):
+              if version(runtime)[0] < 26:
+                  continue
+              for d in data[runtime]:
+                  if d.get("isAvailable") and d["name"].startswith("iPhone"):
+                      print(d["udid"]); sys.exit(0)
+          ')
+          if [ -z "$UDID" ]; then
+            echo "No available iOS 26+ iPhone simulator found:"; xcrun simctl list devices available; exit 1
+          fi
+          echo "Using simulator $UDID"
+          echo "$UDID" > app-build/simulator-udid.txt
+          xcodebuild test \
+            -project app/Barlog.xcodeproj -scheme Barlog \
+            -destination "platform=iOS Simulator,id=$UDID" \
+            -derivedDataPath "$PWD/app-build/DerivedDataTest" \
+            -resultBundlePath "$PWD/app-build/tests.xcresult" \
+            -only-testing:BarlogTests \
+            MARKETING_VERSION="$APP_VERSION" CURRENT_PROJECT_VERSION="$BUILD" \
+            | tee app-build/xcodebuild-test.log
+      - name: Screenshots with demo data (iOS Simulator)
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          UDID=$(cat app-build/simulator-udid.txt)
+          mkdir -p app-build/screenshots
+          TEST_RUNNER_SCREENSHOT_DIR="$PWD/app-build/screenshots" xcodebuild test \
+            -project app/Barlog.xcodeproj -scheme Barlog \
+            -destination "platform=iOS Simulator,id=$UDID" \
+            -derivedDataPath "$PWD/app-build/DerivedDataTest" \
+            -resultBundlePath "$PWD/app-build/screens.xcresult" \
+            -only-testing:BarlogUITests \
+            | tee app-build/xcodebuild-screens.log
+          if [ -z "$(ls app-build/screenshots 2>/dev/null)" ]; then
+            xcrun xcresulttool export attachments --path app-build/screens.xcresult --output-path app-build/screenshots || true
+          fi
+          ls -la app-build/screenshots
+      - name: Screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: Barlog-screenshots-${{ github.run_number }}
+          path: |
+            app-build/screenshots
+            app-build/xcodebuild-screens.log
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Compile unsigned physical-device archive
+        shell: bash
+        env:
+          APP_BRAND_SECRET: ${{ secrets.APP_BRAND }}
+        run: |
+          set -euo pipefail
+          BRAND="${APP_BRAND_SECRET:-Barlog}"
+          xcodebuild archive \
+            -project app/Barlog.xcodeproj -scheme Barlog \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath "$PWD/app-build/Barlog.xcarchive" \
+            -derivedDataPath "$PWD/app-build/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" ARCHS=arm64 \
+            CURRENT_PROJECT_VERSION="$BUILD" MARKETING_VERSION="$APP_VERSION" \
+            APP_BRAND="$BRAND" \
+            | tee app-build/xcodebuild-archive.log
+      - name: Package and validate IPA
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd app-build
+          app="$PWD/Barlog.xcarchive/Products/Applications/Barlog.app"
+          test -d "$app"
+          plist="$app/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$plist")" = 'io.barlog.lab'
+          test "$(/usr/libexec/PlistBuddy -c 'Print MinimumOSVersion' "$plist")" = '26.0'
+          executable=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$plist")
+          lipo "$app/$executable" -verify_arch arm64
+          test ! -e "$app/embedded.mobileprovision"
+          mkdir -p Payload
+          ditto "$app" Payload/Barlog.app
+          IPA="barlog-${APP_VERSION}-${BUILD}.ipa"
+          /usr/bin/zip -qry "$IPA" Payload
+          unzip -tq "$IPA"
+          shasum -a 256 "$IPA" > SHA256SUMS.txt
+          echo "ipa=app-build/$IPA" >> "$GITHUB_OUTPUT"
+      - name: Downloadable IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: barlog-${{ env.APP_VERSION }}-${{ env.BUILD }}
+          path: |
+            ${{ steps.package.outputs.ipa }}
+            app-build/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
+      - name: Publish to the SideStore source
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          set -euo pipefail
+          NOTES=$(git log -1 --format=%s)
+          python3 tools/publish.py "${{ steps.package.outputs.ipa }}" "$APP_VERSION" "$BUILD" "$NOTES"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898783+github-actions[bot]@users.noreply.github.com"
+          git add source.json builds
+          git commit -m "Publish build $BUILD [skip ci]"
+          git pull --rebase -q origin main
+          git push
+      - name: Build diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Barlog-logs-${{ github.run_number }}
+          path: |
+            app-build/*.log
+            app-build/tests.xcresult
+          if-no-files-found: ignore
+          retention-days: 7
