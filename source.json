@@ -20,6 +20,15 @@
       "versions": [
         {
           "version": "0.72.0",
+          "buildVersion": "39",
+          "date": "2026-12-10T06:31:30Z",
+          "localizedDescription": "Entry popup height, white activity names, subtle glass on live activities.",
+          "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/barlog-0.72.0-39.ipa",
+          "size": 2835438,
+          "minOSVersion": "26.0"
+        },
+        {
+          "version": "0.72.0",
           "buildVersion": "38",
           "date": "2026-12-10T06:07:55Z",
           "localizedDescription": "Date popup, keyboard gap, stats layout, activity icons, darker live activities, finish popup, start logo.",
@@ -34,15 +43,6 @@
           "localizedDescription": "Records, unassigned exercises, sessions viewing menu, color circles and entry chips.",
           "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/barlog-0.72.0-35.ipa",
           "size": 2758867,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "0.72.0",
-          "buildVersion": "33",
-          "date": "2026-12-10T04:47:36Z",
-          "localizedDescription": "App icon added.",
-          "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/barlog-0.72.0-33.ipa",
-          "size": 2713436,
           "minOSVersion": "26.0"
         }
       ],
