@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.80.0",
+          "buildVersion": "111",
+          "date": "2026-12-11T08:19:01Z",
+          "localizedDescription": "0.80.0: entry popup grows for the plates",
+          "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/barlog-0.80.0-111.ipa",
+          "size": 3004017,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "0.72.0",
           "buildVersion": "110",
           "date": "2026-12-11T07:47:17Z",
@@ -34,15 +43,6 @@
           "localizedDescription": "Fix cursor helper for Swift 6",
           "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/barlog-0.72.0-109.ipa",
           "size": 3002182,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "0.72.0",
-          "buildVersion": "107",
-          "date": "2026-12-11T02:28:14Z",
-          "localizedDescription": "Record and streak banners, start-session prompt, streak dial",
-          "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/barlog-0.72.0-107.ipa",
-          "size": 2917118,
           "minOSVersion": "26.0"
         }
       ],
