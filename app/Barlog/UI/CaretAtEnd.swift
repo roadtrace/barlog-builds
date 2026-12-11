@@ -12,7 +12,9 @@ enum CaretAtEnd {
         let center = NotificationCenter.default
         for name in [UITextField.textDidBeginEditingNotification, UITextView.textDidBeginEditingNotification] {
             center.addObserver(forName: name, object: nil, queue: .main) { note in
-                MainActor.assumeIsolated { moveToEnd(note.object as? any UITextInput) }
+                // queue: .main delivers on the main thread, so the text input never leaves it.
+                nonisolated(unsafe) let input = note.object as? any UITextInput
+                MainActor.assumeIsolated { moveToEnd(input) }
             }
         }
     }
