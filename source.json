@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.80.1",
+          "buildVersion": "112",
+          "date": "2026-12-11T08:54:05Z",
+          "localizedDescription": "0.80.1: plates tiles as the weight keyboard",
+          "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/barlog-0.80.1-112.ipa",
+          "size": 3006436,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "0.80.0",
           "buildVersion": "111",
           "date": "2026-12-11T08:19:01Z",
@@ -34,15 +43,6 @@
           "localizedDescription": "Plates panel room, taller tiles, delete dialogs beside their buttons",
           "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/barlog-0.72.0-110.ipa",
           "size": 3001154,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "0.72.0",
-          "buildVersion": "109",
-          "date": "2026-12-11T06:48:19Z",
-          "localizedDescription": "Fix cursor helper for Swift 6",
-          "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/barlog-0.72.0-109.ipa",
-          "size": 3002182,
           "minOSVersion": "26.0"
         }
       ],
