@@ -61,6 +61,10 @@ struct WorkoutInfoSheet: View {
                 }
                 Section {
                     Button("Delete Workout", role: .destructive) { confirming = true }.disabled(busy)
+                        // Anchored to the button: on iOS 26 the dialog opens beside it, as in the original.
+                        .confirmationDialog("Delete this workout?", isPresented: $confirming, titleVisibility: .visible) {
+                            Button("Delete workout", role: .destructive) { delete() }
+                        }
                 } footer: {
                     Text("Deleting removes this workout and its exercise list. Exercises and every logged set stay in My Exercises.")
                 }
@@ -78,9 +82,6 @@ struct WorkoutInfoSheet: View {
                         .disabled(busy || name.trimmingCharacters(in: .whitespaces).isEmpty)
                         .accessibilityLabel("Done")
                 }
-            }
-            .confirmationDialog("Delete this workout?", isPresented: $confirming, titleVisibility: .visible) {
-                Button("Delete workout", role: .destructive) { delete() }
             }
             .onAppear {
                 guard initial == nil, let w = app.data.workout(workoutId) else { return }
@@ -466,13 +467,14 @@ struct ExerciseOptionSheet: View {
                     Button("Restore exercise") { archive() }.disabled(busy)
                 } else {
                     Button(role: .destructive) { confirming = true } label: { Label("Delete", systemImage: "trash") }.disabled(busy)
+                        // Anchored to the button: on iOS 26 the dialog opens beside it, as in the original.
+                        .confirmationDialog("Remove this exercise?", isPresented: $confirming, titleVisibility: .visible) {
+                            Button("Confirm removal", role: .destructive) { archive() }
+                            Button("Keep exercise", role: .cancel) {}
+                        } message: {
+                            Text("Remove this exercise from active lists in every workout? All logged sets and memberships stay saved. You can restore it through Exercise list options → Sort By → Organize Exercises.")
+                        }
                 }
-            }
-            .confirmationDialog("Remove this exercise?", isPresented: $confirming, titleVisibility: .visible) {
-                Button("Confirm removal", role: .destructive) { archive() }
-                Button("Keep exercise", role: .cancel) {}
-            } message: {
-                Text("Remove this exercise from active lists in every workout? All logged sets and memberships stay saved. You can restore it through Exercise list options → Sort By → Organize Exercises.")
             }
         case .rest:
             Section {

@@ -801,6 +801,12 @@ private struct MultisetSettings: View {
 
                 Section {
                     Button(role: .destructive) { confirmDelete = true } label: { Label("Delete Multiset", systemImage: "trash") }
+                        // Anchored to the button: on iOS 26 the dialog opens beside it, as in the original.
+                        .confirmationDialog("Delete this multiset?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                            Button("Delete Multiset", role: .destructive) { onDelete() }
+                        } message: {
+                            Text("The sets you already recorded stay in your history.")
+                        }
                         .listRowBackground(MSStyle.card)
                 }
             }
@@ -820,11 +826,6 @@ private struct MultisetSettings: View {
             }
             .sheet(isPresented: $showAddExercise) {
                 AddExerciseSheet { id in draft.steps.append(app.data.defaultStep(exerciseId: id)) }
-            }
-            .confirmationDialog("Delete this multiset?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Delete Multiset", role: .destructive) { onDelete() }
-            } message: {
-                Text("The sets you already recorded stay in your history.")
             }
         }
         .presentationBackground(MSStyle.background)

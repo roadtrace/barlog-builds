@@ -512,6 +512,14 @@ private struct SetEditor: View {
             }
             Section {
                 Button(role: .destructive) { confirming = true } label: { Label("Delete", systemImage: "trash") }.disabled(busy)
+                    // Anchored to the button: on iOS 26 the dialog opens beside it, as in the original.
+                    .confirmationDialog("Delete this set?", isPresented: $confirming, titleVisibility: .visible) {
+                        Button("Delete set permanently", role: .destructive) { commit(remove: true) }
+                        Button("Keep set", role: .cancel) {}
+                    } message: {
+                        Text("Delete this set from the shared exercise history? It will disappear from every workout. This cannot be undone." +
+                             (base.csvSource != nil ? " Re-importing the same CSV will not restore it." : ""))
+                    }
             }
             Section {
                 Button("Repeat this set") {
@@ -526,13 +534,6 @@ private struct SetEditor: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) { Button("Save") { commit(remove: false) }.disabled(busy) }
-        }
-        .confirmationDialog("Delete this set?", isPresented: $confirming, titleVisibility: .visible) {
-            Button("Delete set permanently", role: .destructive) { commit(remove: true) }
-            Button("Keep set", role: .cancel) {}
-        } message: {
-            Text("Delete this set from the shared exercise history? It will disappear from every workout. This cannot be undone." +
-                 (base.csvSource != nil ? " Re-importing the same CSV will not restore it." : ""))
         }
         .onAppear(perform: prepare)
     }

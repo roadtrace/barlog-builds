@@ -877,6 +877,11 @@ private struct WeightEntrySheet: View {
                 }
                 if entry != nil {
                     Section { Button("Delete weight", role: .destructive) { confirming = true }.disabled(busy) }
+                        // Anchored to the button: on iOS 26 the dialog opens beside it, as in the original.
+                        .confirmationDialog("Delete this weight entry?", isPresented: $confirming, titleVisibility: .visible) {
+                            Button("Delete weight permanently", role: .destructive) { remove() }
+                            Button("Keep weight", role: .cancel) {}
+                        }
                 }
                 if let error { ErrorText(text: error) }
             }
@@ -885,10 +890,6 @@ private struct WeightEntrySheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(busy) }
                 ToolbarItem(placement: .confirmationAction) { Button("Save") { save(unit) }.disabled(busy || !Anatomy.isBodyWeight(value)) }
-            }
-            .confirmationDialog("Delete this weight entry?", isPresented: $confirming, titleVisibility: .visible) {
-                Button("Delete weight permanently", role: .destructive) { remove() }
-                Button("Keep weight", role: .cancel) {}
             }
             .onAppear {
                 guard !prepared else { return }

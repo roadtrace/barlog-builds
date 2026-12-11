@@ -338,9 +338,11 @@ struct PlatesPanel: View {
     let onKeyboard: () -> Void
     let onUndo: () -> Void
 
-    /// Height of the whole panel in points (tiles 96, gap 6, bar 36, top padding 8, bottom padding 8).
-    static let height: CGFloat = 154
-    private static let tileHeight: CGFloat = 96
+    /// Height of the whole panel in points (tiles 124, gap 6, bar 36, top padding 8, bottom padding 8).
+    static let height: CGFloat = 182
+    /// The sheet's bottom safe area (home indicator) on Face ID iPhones; the panel sits above it.
+    static let bottomInset: CGFloat = 34
+    private static let tileHeight: CGFloat = 124
 
     private static let tileFill = Color(dark: 0x58585C, light: 0xD1D1D6)
 

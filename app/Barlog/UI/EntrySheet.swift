@@ -102,7 +102,7 @@ struct EntrySheet: View {
         // One fixed height. Changing the detent with the keyboard (builds 31-38) left the sheet cut off
         // after the keyboard closed; the user accepts the extra space above the keyboard.
         .presentationDetents([.height(Self.collapsedHeight + (duration != nil ? 40 : 0) + (source != nil ? 24 : 0)
-                                      + (platesVisible ? PlatesPanel.height : 0))])
+                                      + (platesVisible ? PlatesPanel.height + PlatesPanel.bottomInset : 0))])
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(saving)
         .onAppear(perform: prepare)

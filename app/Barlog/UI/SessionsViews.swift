@@ -526,6 +526,11 @@ struct SessionEditor: View {
                 if original != nil {
                     Section {
                         Button(role: .destructive) { confirming = true } label: { Label("Delete", systemImage: "trash") }.disabled(busy)
+                            // Anchored to the button: on iOS 26 the dialog opens beside it, as in the original.
+                            .confirmationDialog("Delete this session?", isPresented: $confirming, titleVisibility: .visible) {
+                                Button("Delete session permanently", role: .destructive) { remove() }
+                                Button("Keep session", role: .cancel) {}
+                            } message: { Text("Exercise history and set logs will be kept.") }
                     }
                 }
                 if let error { ErrorText(text: error) }
@@ -538,10 +543,6 @@ struct SessionEditor: View {
                 Button(sessionId == nil ? "Save" : "Update") { save() }.disabled(busy || (sessionId != nil && original == nil))
             }
         }
-        .confirmationDialog("Delete this session?", isPresented: $confirming, titleVisibility: .visible) {
-            Button("Delete session permanently", role: .destructive) { remove() }
-            Button("Keep session", role: .cancel) {}
-        } message: { Text("Exercise history and set logs will be kept.") }
         .sheet(isPresented: $picker) { ActivityPicker(selected: activity) { activity = $0 } }
         .onAppear(perform: prepare)
     }
