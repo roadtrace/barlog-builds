@@ -33,6 +33,15 @@ struct EntrySheet: View {
     @State private var errorText: String?
     @State private var info: String?
     @State private var prepared = false
+    // Plates keyboard (PlatesKeyboard.swift). Counts are per plate weight and reset when the sheet opens.
+    private let gymStore = PlateGymStore.shared
+    @State private var showPlates = false
+    @State private var plateCounts: [Double: Int] = [:]
+    @State private var plateHistory: [PlateTap] = []
+    /// The weight text the plates wrote last. Any other text means the user typed, so the counts are cleared.
+    @State private var lastPlateWeight: String?
+    @State private var showGyms = false
+    @State private var newGym: PlateGym?
 
     /// Collapsed sheet height in points, from the reference (grabber top 631.8 pt on a 896 pt screen).
     static let collapsedHeight: CGFloat = 264
@@ -77,6 +86,12 @@ struct EntrySheet: View {
                     .padding(.top, 14)
             }
             Spacer(minLength: 0)
+            if platesVisible, let gym = gymStore.defaultGym {
+                PlatesPanel(gym: gym, counts: plateCounts, canUndo: !plateHistory.isEmpty,
+                            onTap: tapPlate, onKeyboard: showKeyboard, onUndo: undoPlate)
+                    .padding(.horizontal, -12)
+                    .transition(.opacity)
+            }
         }
         .padding(.horizontal, 23)
         .contentShape(.rect)
@@ -86,7 +101,8 @@ struct EntrySheet: View {
         })
         // One fixed height. Changing the detent with the keyboard (builds 31-38) left the sheet cut off
         // after the keyboard closed; the user accepts the extra space above the keyboard.
-        .presentationDetents([.height(Self.collapsedHeight + (duration != nil ? 40 : 0) + (source != nil ? 24 : 0))])
+        .presentationDetents([.height(Self.collapsedHeight + (duration != nil ? 40 : 0) + (source != nil ? 24 : 0)
+                                      + (platesVisible ? PlatesPanel.height : 0))])
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(saving)
         .onAppear(perform: prepare)
@@ -95,10 +111,21 @@ struct EntrySheet: View {
             let digits = value.filter(\.isWholeNumber)
             if digits != value { reps = digits }
         }
+        .onChange(of: focus) { _, field in
+            // The system keyboard is back (a field was tapped): the plates keyboard gives way to it.
+            if field != nil, showPlates { withAnimation { showPlates = false } }
+        }
+        .onChange(of: gymStore.defaultGym) { _, _ in clearPlateCounts() }
         .sheet(isPresented: $showDate) {
             SetDateSheet(initial: date ?? Date()) { picked in date = picked }
         }
+        .sheet(isPresented: $showGyms) { PlatesGymsSheet() }
+        .sheet(item: $newGym) { gym in
+            PlateGymEditor(gym: gym) { saved in pickGym(saved.id) }
+        }
     }
+
+    private var platesVisible: Bool { showPlates && gymStore.defaultGym != nil && exercise != nil }
 
     // MARK: Rows
 
@@ -122,6 +149,7 @@ struct EntrySheet: View {
                     valueField($weight, unitLabel: unit.rawValue, accessibility: "Weight", field: .weight)
                         .onChange(of: weight) { _, newValue in
                             if focus == .weight { anchor = (newValue, unit) }
+                            if newValue != lastPlateWeight { clearPlateCounts() }
                         }
                     Spacer(minLength: 4)
                     VStack(spacing: 8) {
@@ -145,7 +173,7 @@ struct EntrySheet: View {
     private var chips: some View {
         HStack(spacing: 6) {
             Chip(title: "Label", symbol: "star.circle.fill", symbolColor: Theme.orange) { showInfo("Set labels are not available yet.") }
-            Chip(title: "Plates", symbol: "star.circle.fill", symbolColor: Theme.orange) { showInfo("Plates keyboard is not available yet.") }
+            platesChip
             Chip(title: "Weight", symbol: "figure.arms.open", symbolColor: .primary) { applyBodyWeight() }
             Chip(title: unit.rawValue.uppercased(), symbol: "scalemass", symbolColor: .primary) { switchUnit() }
                 .disabled(switchingUnit)
@@ -154,6 +182,37 @@ struct EntrySheet: View {
         }
         .font(.system(size: 15))
         .dynamicTypeSize(...DynamicTypeSize.large)
+    }
+
+    /// Tap shows the default gym's tiles; press and hold opens the dropdown: pick a gym (it becomes the default),
+    /// edit gyms, or hide the tiles.
+    private var platesChip: some View {
+        let active = platesVisible ? gymStore.defaultGym : nil
+        let title = active.map { $0.startingWeight > 0 ? "\($0.name) | \(Units.numberString($0.startingWeight))" : $0.name } ?? "Plates"
+        return Menu {
+            if gymStore.gyms.isEmpty {
+                Button("Add a Gym…") { newGym = PlateGym.blank() }
+            } else {
+                ForEach(gymStore.gyms) { gym in
+                    Button { pickGym(gym.id) } label: {
+                        if gym.id == gymStore.defaultId { Label(gym.name, systemImage: "checkmark") } else { Text(gym.name) }
+                    }
+                }
+                Divider()
+                Button("Edit Gyms…") { showGyms = true }
+                if platesVisible { Button("Hide Plates") { hidePlates() } }
+            }
+        } label: {
+            ChipFace(title: title, symbol: "star.circle.fill", symbolColor: Theme.orange)
+        } primaryAction: {
+            // Tap: the default gym's tiles at once (or "add a gym" when there is none).
+            // Press and hold: the dropdown above, to switch or edit gyms.
+            if let gym = gymStore.defaultGym { pickGym(gym.id) } else { newGym = PlateGym.blank() }
+        }
+        .menuIndicator(.hidden)
+        .buttonStyle(.plain)
+        .layoutPriority(1)
+        .accessibilityLabel(title)
     }
 
     private var bottomRow: some View {
@@ -229,6 +288,58 @@ struct EntrySheet: View {
             ?? (exercise?.trackedMetrics?.duration == true ? (last?.durationSeconds ?? 60) : (last?.reps == 0 ? last?.durationSeconds : nil))
         duration = seconds.map(String.init)
         focus = exercise?.trackedMetrics?.reps == false ? .weight : .reps
+    }
+
+    // MARK: Plates keyboard
+
+    /// Makes the gym the default, then swaps the system keyboard for the plates keyboard.
+    private func pickGym(_ id: String) {
+        gymStore.setDefault(id)
+        clearPlateCounts()
+        focus = nil
+        withAnimation { showPlates = true }
+    }
+
+    private func hidePlates() {
+        withAnimation { showPlates = false }
+    }
+
+    /// The keyboard icon: hide the tiles and bring the system keyboard back on the weight field.
+    private func showKeyboard() {
+        withAnimation { showPlates = false }
+        focus = .weight
+    }
+
+    private func clearPlateCounts() {
+        plateCounts = [:]
+        plateHistory = []
+        lastPlateWeight = nil
+    }
+
+    private func tapPlate(_ plate: Double, _ delta: Int) {
+        let next = (plateCounts[plate] ?? 0) + delta
+        guard next >= 0 else { return }   // "-" at 0 does nothing
+        plateCounts[plate] = next
+        plateHistory.append(PlateTap(plate: plate, delta: delta))
+        Haptics.selection()
+        writePlateTotal()
+    }
+
+    private func undoPlate() {
+        guard let last = plateHistory.popLast() else { return }
+        plateCounts[last.plate] = max(0, (plateCounts[last.plate] ?? 0) - last.delta)
+        Haptics.selection()
+        writePlateTotal()
+    }
+
+    /// Weight = start + 2 x plates, in the gym's unit, converted to the sheet's unit.
+    private func writePlateTotal() {
+        guard let gym = gymStore.defaultGym else { return }
+        let total = Units.rounded(gym.total(counts: plateCounts), places: 4)
+        let text = Units.convert(Units.numberString(total), from: gym.unit, to: unit)
+        lastPlateWeight = text
+        weight = text
+        anchor = (text, unit)
     }
 
     private func showInfo(_ text: String) {
@@ -398,6 +509,25 @@ private struct WeightStepRow: View {
     }
 }
 
+/// The look of a chip, shared by the tap chips and the Plates dropdown.
+private struct ChipFace: View {
+    let title: String
+    let symbol: String
+    let symbolColor: Color
+
+    var body: some View {
+        // Original chips: rounded rectangles sized to their text, about 7 pt apart; the text shrinks (down to 70%) on narrow phones.
+        HStack(spacing: 7) {
+            Image(systemName: symbol).foregroundStyle(symbolColor)
+            Text(title).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(.primary)
+        }
+        .padding(.horizontal, 8)
+        .frame(height: 32)
+        .background(Color.ink(0.04), in: .rect(cornerRadius: 11))
+        .overlay(RoundedRectangle(cornerRadius: 11).stroke(Color.ink(0.16)))
+    }
+}
+
 private struct Chip: View {
     let title: String
     let symbol: String
@@ -406,15 +536,7 @@ private struct Chip: View {
 
     var body: some View {
         Button(action: action) {
-            // Original chips: rounded rectangles sized to their text, about 7 pt apart; the text shrinks (down to 70%) on narrow phones.
-            HStack(spacing: 7) {
-                Image(systemName: symbol).foregroundStyle(symbolColor)
-                Text(title).lineLimit(1).minimumScaleFactor(0.7)
-            }
-            .padding(.horizontal, 8)
-            .frame(height: 32)
-            .background(Color.ink(0.04), in: .rect(cornerRadius: 11))
-            .overlay(RoundedRectangle(cornerRadius: 11).stroke(Color.ink(0.16)))
+            ChipFace(title: title, symbol: symbol, symbolColor: symbolColor)
         }
         .buttonStyle(.plain)
         .layoutPriority(1)

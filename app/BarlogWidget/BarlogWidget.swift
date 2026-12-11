@@ -182,6 +182,7 @@ struct BarlogRestWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RestActivityAttributes.self) { context in
             RestControls(context: context).modifier(TimerCard())
+                .widgetURL(latestExerciseURL)
         } dynamicIsland: { context in
             let start = context.state.startedAt ?? context.attributes.startedAt
             return DynamicIsland {
@@ -204,10 +205,16 @@ struct BarlogRestWidget: Widget {
                 } else {
                     RestProgress(start: start, end: context.state.endsAt).controlSize(.mini).frame(width: 18, height: 18)
                 }
-            }.keylineTint(timerGreen)
+            }
+            .widgetURL(latestExerciseURL)
+            .keylineTint(timerGreen)
         }
     }
 }
+
+/// Tapping the rest timer (outside its buttons) opens the app on the latest exercise's page.
+/// The scheme is registered in the app's Info.plist (CFBundleURLTypes).
+private let latestExerciseURL = URL(string: "repforge://latest-exercise")
 
 @main struct BarlogWidgets: WidgetBundle {
     var body: some Widget { BarlogSessionWidget(); BarlogRestWidget() }

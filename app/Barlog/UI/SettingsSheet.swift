@@ -150,6 +150,7 @@ struct SettingsSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @AppStorage(Celebrations.recordKey) private var recordCelebrations = true
+    private let plateGyms = PlateGymStore.shared
     @State private var flow = ImportFlow()
     @State private var path: [SettingsPage] = []
     @State private var busy = false
@@ -160,7 +161,15 @@ struct SettingsSheet: View {
             List {
                 Section {
                     NavigationLink(value: SettingsPage.account) { iconLabel("Account", "person.crop.circle") }
-                    unavailable("Plates Keyboard", "circle.circle")
+                    NavigationLink {
+                        PlatesSettingsPage()
+                    } label: {
+                        HStack {
+                            iconLabel("Plates Keyboard", "circle.circle")
+                            Spacer()
+                            Text(plateGyms.defaultGym?.name ?? "Off").foregroundStyle(.secondary).lineLimit(1)
+                        }
+                    }
                     Picker(selection: Binding(get: { app.unit }, set: { unit in save { $0.unit = unit } })) {
                         Text("Imperial (lb/mi)").tag(WeightUnit.lb)
                         Text("Metric (kg/km)").tag(WeightUnit.kg)

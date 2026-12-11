@@ -37,6 +37,12 @@ struct RootView: View {
         }
         // Scrolling down shrinks the tabs to one icon and moves the session bar beside it.
         .tabBarMinimizeBehavior(.onScrollDown)
+        // Tapping the rest timer Live Activity opens the latest exercise's page.
+        .onOpenURL { url in
+            guard url.host == "latest-exercise" else { return }
+            tab = .sets
+            app.openLatestExercise()
+        }
         .modifier(InactivityCheck())
         .modifier(SystemSync())
         .onChange(of: app.data.runningSession?.id) { old, new in

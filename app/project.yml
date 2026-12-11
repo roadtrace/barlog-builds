@@ -23,7 +23,9 @@ targets:
     type: application
     platform: iOS
     sources:
-      - Barlog
+      - path: Barlog
+        excludes:
+          - Info.plist
       - Shared
     dependencies:
       - target: BarlogWidget
@@ -37,6 +39,8 @@ targets:
         PRODUCT_NAME: Barlog
         PRODUCT_BUNDLE_IDENTIFIER: io.barlog.lab
         GENERATE_INFOPLIST_FILE: YES
+        # Only the URL scheme lives here (Live Activity tap); every other key is generated below.
+        INFOPLIST_FILE: Barlog/Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: "$(APP_BRAND)"
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES

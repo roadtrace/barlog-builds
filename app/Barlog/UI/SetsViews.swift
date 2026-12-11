@@ -53,6 +53,13 @@ struct SetsTab: View {
         .sheet(item: $entry) { request in
             EntrySheet(request: request)
         }
+        // Runs on first appear too, so a request made before this tab was built still opens.
+        .task(id: app.openExercise) {
+            guard let request = app.openExercise else { return }
+            entry = nil
+            path = [.history(exerciseId: request.exerciseId, workoutId: request.workoutId)]
+            app.openExercise = nil
+        }
         .sheet(item: $creating) { kind in
             CreationSheet(kind: kind) { newWorkoutId in
                 if let newWorkoutId { path.append(.workout(newWorkoutId)) }
@@ -443,7 +450,7 @@ struct ExerciseListView: View {
     @ViewBuilder
     private func catalogSection(memberIds: Set<String>) -> some View {
         let results = Catalog.searchLibrary(query)
-        Section("Exercise Catalog") {
+        Section {
             ForEach(results) { template in
                 let existing = data.exercises.first { $0.catalogId == template.id && $0.archivedAt == nil }
                 let included = existing != nil && (workoutId == nil || memberIds.contains(existing!.id))
@@ -458,8 +465,12 @@ struct ExerciseListView: View {
                     }
                 } else {
                     HStack(spacing: 12) {
+                        // Original (measured 2026-12-11): thin green plus #60D26D in a gray circle #2C2C2F.
                         Button { addTemplate(template.id, memberIds: memberIds) } label: {
-                            Image(systemName: "plus").font(.title3).foregroundStyle(Theme.green)
+                            Image(systemName: "plus").font(.system(size: 15, weight: .medium))
+                                .foregroundStyle(Color(dark: 0x60D26D, light: 0x34C759))
+                                .frame(width: 21, height: 21)
+                                .background(Color(dark: 0x2C2C2F, light: 0xE5E5EA), in: .circle)
                         }
                         .buttonStyle(.borderless)
                         .disabled(busy || workout?.archivedAt != nil)
@@ -472,7 +483,9 @@ struct ExerciseListView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .buttonStyle(.borderless)
-                        Button { catalogDetail = template.id } label: { Image(systemName: "questionmark.circle") }
+                        Button { catalogDetail = template.id } label: {
+                            Image(systemName: "questionmark.circle").foregroundStyle(Theme.secondary)
+                        }
                             .buttonStyle(.borderless)
                             .accessibilityLabel("About \(template.name)")
                     }
@@ -485,6 +498,9 @@ struct ExerciseListView: View {
             if query.trimmingCharacters(in: .whitespaces).isEmpty {
                 Button("Create an exercise") { creating = .exercise(workoutId: workoutId, name: "") }
             }
+        } header: {
+            // Original: gray "By Popularity" headline above the catalog card, not small caps.
+            Text("By Popularity").font(.headline).foregroundStyle(Color(dark: 0x8D8D92, light: 0x8A8A8E)).textCase(nil)
         }
     }
 

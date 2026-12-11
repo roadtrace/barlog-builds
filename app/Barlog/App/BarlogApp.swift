@@ -10,6 +10,7 @@ struct BarlogApp: App {
     static let splashSeconds = 1.0
 
     init() {
+        CaretAtEnd.install()
         let model = AppModel()
         _app = State(initialValue: model)
         // A Live Activity button can launch the app in the background with no window, so the
@@ -71,6 +72,8 @@ final class AppModel {
     private(set) var notice: Notice?
     /// Set by the Live Activity's Finish (X) button: the app opens on the Finish Workout popup.
     var finishRequestId: String?
+    /// Set when the rest timer Live Activity is tapped: the Sets tab opens this exercise's page.
+    var openExercise: OpenExerciseRequest?
     private var noticeTask: Task<Void, Never>?
     /// In-app banners after a saved set (see Celebrations.swift) and the one-per-launch start-session prompt.
     private(set) var recordBanner: RecordBanner?
@@ -257,5 +260,21 @@ struct LaunchSplash: View {
                 .accessibilityLabel("Opening \(Brand.name)")
         }
         .ignoresSafeArea()
+    }
+}
+
+/// One request to open an exercise page (from the rest timer Live Activity).
+struct OpenExerciseRequest: Equatable {
+    let id = UUID()
+    let exerciseId: String
+    let workoutId: String?
+}
+
+extension AppModel {
+    /// Opens the exercise of the most recently logged set, in the workout it was logged from.
+    func openLatestExercise() {
+        guard let last = data.sets.max(by: { $0.performedAtMs < $1.performedAtMs }) else { return }
+        let workout = last.workoutId.flatMap { id in data.workouts.contains { $0.id == id } ? id : nil }
+        openExercise = OpenExerciseRequest(exerciseId: last.exerciseId, workoutId: workout)
     }
 }

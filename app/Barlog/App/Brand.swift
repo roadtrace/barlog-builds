@@ -11,6 +11,8 @@ enum StoredNames {
     static let storeFile = base + ".store"
     static let testConfig = Base + "Test"
     static let multisetsKey = base + ".multisets.v1"
+    static let plateGymsKey = base + ".plateGyms.v1"
+    static let plateGymDefaultKey = base + ".plateGyms.default"
 }
 
 /// The app's name as shown to people: the home-screen name (a trailing " Native" is stripped if present).
