@@ -1002,7 +1002,7 @@ struct StreakGauge: View {
     @State private var glow = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private let sweep = 270.0, start = 135.0, width: CGFloat = 22
+    private let sweep = 270.0, start = 135.0, width: CGFloat = 15  // original bar ~15 pt
 
     var body: some View {
         let progress = target > 0 ? min(1, Double(value) / Double(target)) : 0
@@ -1055,13 +1055,13 @@ struct StreakGauge: View {
                         context.stroke(cut, with: .color(Color(dark: 0x181919, light: 0xFFFFFF)), lineWidth: 2.25)
                     }
                 }
-                // Ticks: dim ahead of the arc, white with a glow once the arc has passed them.
+                // Ticks as measured on the original (2026-12-11): gray #949E9C once the arc has passed them,
+                // dark #34363A ahead of it, no glow.
                 ForEach(0...max(1, target), id: \.self) { i in
                     let f = Double(i) / Double(max(1, target))
                     let lit = f <= progress && value > 0 && lighting
-                    Capsule().fill(lit ? Color.inkText : Color(dark: 0x4A4D52, light: 0xD1D1D6))
+                    Capsule().fill(lit ? Color(dark: 0x949E9C, light: 0x6E6E73) : Color(dark: 0x34363A, light: 0xD1D1D6))
                         .frame(width: 2.5, height: 9)
-                        .shadow(color: Color.ink(lit ? 0.7 : 0), radius: 3)
                         .offset(y: -(r + width / 2 + 13))
                         .rotationEffect(.degrees(start + sweep * f + 90))
                         .position(c)

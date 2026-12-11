@@ -1,8 +1,8 @@
 import SwiftUI
 import UserNotifications
 
-/// Local notifications for the rest timer, the 10-minute inactivity check, the workout reminder and
-/// the daily congratulations (WorkoutFlow.tsx and settingsNotifications.ts). Each sync replaces the
+/// Local notifications for the rest timer, the 10-minute inactivity check, and the workout
+/// reminder (WorkoutFlow.tsx and settingsNotifications.ts). Each sync replaces the
 /// pending requests, so a changed or cancelled timer never fires an old alert.
 enum Notifier {
     static func requestPermission() async throws -> Bool {
@@ -37,19 +37,6 @@ enum Notifier {
             }
             await add("reminder", title, body, at: last.performedAtMs + Int64(days) * 86_400_000, now: now)
         }
-        if prefs.streakCongratulations == true {
-            let today = Dates.localDate(ms: now)
-            if data.sets.contains(where: { $0.performedLocalDate == today }) {
-                let summary = Streaks.summary(days: data.sets.map(\.performedLocalDate), today: today,
-                                              goal: prefs.streakGoal ?? Streaks.weeklyGoal)
-                let key = StoredNames.base + ".streakCelebratedDay"
-                if summary.workoutDays >= 2, UserDefaults.standard.string(forKey: key) != today {
-                    // Mark the day first so a second sync never posts it twice.
-                    UserDefaults.standard.set(today, forKey: key)
-                    await addNow("streak", streakTitle(summary.workoutDays), streakBody(summary, today: today))
-                }
-            }
-        }
     }
 
     /// A number that stays the same for the same text (String.hashValue changes on every launch).
@@ -68,38 +55,6 @@ enum Notifier {
         return (title, "Set \(next) of \(name) is waiting.")
     }
 
-    private static func streakTitle(_ days: Int) -> String {
-        switch days {
-        case 7: "One week strong 🔥"
-        case 30: "30 days. Unstoppable 🔥"
-        case 50: "50-day legend 🏆"
-        case 100: "Triple digits! 💯"
-        case 365: "A full year 👑"
-        default: "Day \(days) 🔥"
-        }
-    }
-
-    private static func streakBody(_ summary: Streaks.Summary, today: String) -> String {
-        let lines = ["Streak alive. Keep the fire going.", "Another day on the board.",
-                     "Consistency beats intensity — nice.", "You showed up again. That's the secret."]
-        var body = lines[stableIndex(today, lines.count)]
-        if summary.extraRestDays > 0 {
-            body += " \(summary.extraRestDays) extra rest \(summary.extraRestDays == 1 ? "day" : "days") banked."
-        }
-        return body
-    }
-
-    /// Posts at once (1 s trigger). Used for the streak celebration, which is a one-shot.
-    private static func addNow(_ id: String, _ title: String, _ body: String) async {
-        let content = UNMutableNotificationContent()
-        content.title = title
-        content.body = body
-        content.sound = .default
-        content.interruptionLevel = .active
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
-        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
-    }
-
     private static func add(_ id: String, _ title: String, _ body: String, at ms: Int64, now: Int64, active: Bool = false) async {
         guard ms > now + 1000 else { return }
         let content = UNMutableNotificationContent()
@@ -109,16 +64,6 @@ enum Notifier {
         if active { content.interruptionLevel = .active }
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: Double(ms - now) / 1000, repeats: false)
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
-    }
-}
-
-/// Lets the streak celebration show while the app is open (iOS hides notifications for the open app
-/// unless a delegate allows them). Every other notification keeps the default: hidden in the app.
-final class NotificationPresenter: NSObject, UNUserNotificationCenterDelegate, Sendable {
-    static let shared = NotificationPresenter()
-
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        notification.request.identifier == "streak" ? [.banner, .sound, .list] : []
     }
 }
 

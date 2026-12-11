@@ -1,6 +1,5 @@
 import SwiftUI
 import SwiftData
-import UserNotifications
 
 @main
 struct BarlogApp: App {
@@ -16,7 +15,6 @@ struct BarlogApp: App {
         // A Live Activity button can launch the app in the background with no window, so the
         // button handler is installed here rather than when the first screen appears.
         LiveActivityController.shared.install(model)
-        UNUserNotificationCenter.current().delegate = NotificationPresenter.shared
     }
 
     var body: some Scene {
@@ -74,6 +72,13 @@ final class AppModel {
     /// Set by the Live Activity's Finish (X) button: the app opens on the Finish Workout popup.
     var finishRequestId: String?
     private var noticeTask: Task<Void, Never>?
+    /// In-app banners after a saved set (see Celebrations.swift) and the one-per-launch start-session prompt.
+    private(set) var recordBanner: RecordBanner?
+    private(set) var streakBanner: StreakBanner?
+    var startPrompt = false
+    private var startPromptOffered = false
+    private var recordTask: Task<Void, Never>?
+    private var streakTask: Task<Void, Never>?
     private var pendingUndo: Undo?
 
     var preferences: SettingsRecord { data.preferences }
@@ -171,6 +176,42 @@ final class AppModel {
         noticeTask?.cancel()
         notice = nil
     }
+
+    /// Called after a NEW set was saved from the entry popup: record banner, streak banner and,
+    /// when no session ran, the start-session prompt (at most once per app launch).
+    func celebrate(newSet: SetRecord, noSessionRunning: Bool) {
+        Haptics.success()
+        if Celebrations.recordsEnabled, let banner = Celebrations.record(for: newSet, in: data, unit: unit) {
+            recordTask?.cancel()
+            recordBanner = banner
+            recordTask = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(4))
+                guard !Task.isCancelled else { return }
+                self?.recordBanner = nil
+            }
+        }
+        if let days = Celebrations.streakDays(in: data, now: Dates.now()) {
+            streakTask?.cancel()
+            streakBanner = StreakBanner(days: days)
+            streakTask = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(4))
+                guard !Task.isCancelled else { return }
+                self?.streakBanner = nil
+            }
+        }
+        if noSessionRunning, !startPromptOffered {
+            startPromptOffered = true
+            Task { [weak self] in
+                // Let the entry popup finish closing first, so the alert is not dropped.
+                try? await Task.sleep(for: .seconds(0.8))
+                guard let self, self.data.runningSession == nil else { return }
+                self.startPrompt = true
+            }
+        }
+    }
+
+    func dismissRecordBanner() { recordTask?.cancel(); recordBanner = nil }
+    func dismissStreakBanner() { streakTask?.cancel(); streakBanner = nil }
 
     func notAvailableYet(_ feature: String) {
         show("\(feature) is not available yet.")

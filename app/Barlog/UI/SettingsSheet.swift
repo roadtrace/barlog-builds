@@ -149,6 +149,7 @@ enum ExportFile {
 struct SettingsSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(Celebrations.recordKey) private var recordCelebrations = true
     @State private var flow = ImportFlow()
     @State private var path: [SettingsPage] = []
     @State private var busy = false
@@ -169,7 +170,8 @@ struct SettingsSheet: View {
                     NavigationLink(value: SettingsPage.shortcuts) { iconLabel("Shortcuts", "square.2.layers.3d") }
                     NavigationLink(value: SettingsPage.display) { iconLabel("Display", "iphone") }
                     NavigationLink(value: SettingsPage.streaks) { iconLabel("Streaks", "flame") }
-                    unavailable("Record Celebrations", "trophy")
+                    Toggle(isOn: $recordCelebrations) { iconLabel("Record Celebrations", "trophy") }
+                        .tint(Theme.green)
                 }
                 Section {
                     NavigationLink(value: SettingsPage.reminders) { iconLabel("Workout Reminders", "calendar") }

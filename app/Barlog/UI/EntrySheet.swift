@@ -295,10 +295,12 @@ struct EntrySheet: View {
                              weight: exercise.trackedMetrics?.weight == false ? "0" : weight,
                              unit: unit, notes: notes, repeatFromSetId: request.repeatId,
                              durationSeconds: duration.flatMap { Int($0) }, localTime: localTime)
+        let isNew = app.data.set(draftId) == nil
+        let noSession = app.data.runningSession == nil
         Task {
             do {
-                _ = try await app.run { d, clock in try d.saveSet(draft, clock) }
-                Haptics.success()
+                let saved = try await app.run { d, clock in try d.saveSet(draft, clock) }
+                if isNew { app.celebrate(newSet: saved, noSessionRunning: noSession) } else { Haptics.success() }
                 saving = false
                 app.show("Set saved")
                 dismiss()

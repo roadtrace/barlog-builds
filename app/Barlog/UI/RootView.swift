@@ -48,6 +48,19 @@ struct RootView: View {
         }
         .overlay(alignment: .bottom) { NoticeOverlay().padding(.bottom, 130) }
         .animation(.snappy, value: app.notice)
+        .overlay(alignment: .top) { CelebrationBanners() }
+        .alert("Would you like to start a Strength Training Session?",
+               isPresented: Binding(get: { app.startPrompt }, set: { app.startPrompt = $0 })) {
+            Button("Start Session") {
+                Task {
+                    do {
+                        try await app.run { d, clock in _ = try d.startSession(id: IDs.make(), activityTypeId: Vocabulary.defaultActivityId, clock) }
+                        Haptics.impact()
+                    } catch { app.show(error.localizedDescription) }
+                }
+            }
+            Button("Not Now") {}
+        }
     }
 }
 
