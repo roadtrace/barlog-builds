@@ -36,6 +36,9 @@ struct EntrySheet: View {
     // Plates keyboard (PlatesKeyboard.swift). Counts are per plate weight and reset when the sheet opens.
     private let gymStore = PlateGymStore.shared
     @State private var showPlates = false
+    /// The sheet's current height. iOS keeps a presented sheet at its old height when the detent list
+    /// changes (build 110: the plates pushed the rows out), so the plates move it explicitly.
+    @State private var detent: PresentationDetent = .height(EntrySheet.collapsedHeight)
     @State private var plateCounts: [Double: Int] = [:]
     @State private var plateHistory: [PlateTap] = []
     /// The weight text the plates wrote last. Any other text means the user typed, so the counts are cleared.
@@ -101,8 +104,19 @@ struct EntrySheet: View {
         })
         // One fixed height. Changing the detent with the keyboard (builds 31-38) left the sheet cut off
         // after the keyboard closed; the user accepts the extra space above the keyboard.
-        .presentationDetents([.height(Self.collapsedHeight + (duration != nil ? 40 : 0) + (source != nil ? 24 : 0)
-                                      + (platesVisible ? PlatesPanel.height + PlatesPanel.bottomInset : 0))])
+        .presentationDetents(platesVisible ? [baseDetent, platesDetent] : [baseDetent], selection: $detent)
+        // Follow the plates: tall while they show, normal otherwise.
+        .onChange(of: platesVisible, initial: true) { _, visible in
+            let target = visible ? platesDetent : baseDetent
+            if detent != target { withAnimation(.snappy) { detent = target } }
+        }
+        .onChange(of: baseDetent) { _, base in
+            if !platesVisible, detent != base { detent = base }
+        }
+        // Dragging the tall sheet down to the normal height hides the plates.
+        .onChange(of: detent) { _, value in
+            if value == baseDetent, showPlates { withAnimation { showPlates = false } }
+        }
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(saving)
         .onAppear(perform: prepare)
@@ -126,6 +140,17 @@ struct EntrySheet: View {
     }
 
     private var platesVisible: Bool { showPlates && gymStore.defaultGym != nil && exercise != nil }
+
+    /// Normal height: the fixed collapsed height plus the duration row and repeat caption when shown.
+    private var baseDetent: PresentationDetent {
+        .height(Self.collapsedHeight + (duration != nil ? 40 : 0) + (source != nil ? 24 : 0))
+    }
+
+    /// With the plates: the normal height plus the panel and the home-indicator inset.
+    private var platesDetent: PresentationDetent {
+        .height(Self.collapsedHeight + (duration != nil ? 40 : 0) + (source != nil ? 24 : 0)
+                + PlatesPanel.height + PlatesPanel.bottomInset)
+    }
 
     // MARK: Rows
 
