@@ -20,6 +20,15 @@
       "versions": [
         {
           "version": "0.72.0",
+          "buildVersion": "105",
+          "date": "2026-12-11T01:50:01Z",
+          "localizedDescription": "Trophies, workout menu, streak dial and settings like the original",
+          "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/barlog-0.72.0-105.ipa",
+          "size": 2900355,
+          "minOSVersion": "26.0"
+        },
+        {
+          "version": "0.72.0",
           "buildVersion": "104",
           "date": "2026-12-10T11:11:40Z",
           "localizedDescription": "Rest GO live activity, livelier alerts, streak celebration",
@@ -34,15 +43,6 @@
           "localizedDescription": "Entry popup: easier stepper taps",
           "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/barlog-0.72.0-103.ipa",
           "size": 2847027,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "0.72.0",
-          "buildVersion": "102",
-          "date": "2026-12-10T10:34:59Z",
-          "localizedDescription": "Today: set details layout",
-          "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/barlog-0.72.0-102.ipa",
-          "size": 2846861,
           "minOSVersion": "26.0"
         }
       ],
