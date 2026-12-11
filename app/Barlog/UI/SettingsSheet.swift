@@ -75,7 +75,16 @@ final class ImportFlow {
     }
 }
 
-enum SettingsPage: Hashable { case account, profile, archives, shortcuts, display, streaks, reminders, help, versions, data }
+enum SettingsPage: Hashable { case account, profile, archives, shortcuts, display, streaks, reminders, rest, help, versions, data }
+
+/// A row label with a colored icon. The title keeps the surrounding text style (so a dimmed row stays dimmed).
+private func iconLabel(_ title: String, _ symbol: String, _ color: Color = Color(dark: 0x9E9EA5, light: 0x8A8A8E)) -> some View {
+    Label {
+        Text(title)
+    } icon: {
+        Image(systemName: symbol).foregroundStyle(color)
+    }
+}
 
 /// A file made ready for the share sheet. It stays in the temporary folder until iOS removes it.
 struct PreparedFile: Identifiable, Equatable {
@@ -142,7 +151,6 @@ struct SettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var flow = ImportFlow()
     @State private var path: [SettingsPage] = []
-    @State private var restOpen = false
     @State private var busy = false
     @State private var error: String?
 
@@ -150,43 +158,56 @@ struct SettingsSheet: View {
         NavigationStack(path: $path) {
             List {
                 Section {
-                    NavigationLink(value: SettingsPage.account) { Label("Account", systemImage: "person.crop.circle") }
+                    NavigationLink(value: SettingsPage.account) { iconLabel("Account", "person.crop.circle") }
                     unavailable("Plates Keyboard", "circle.circle")
                     Picker(selection: Binding(get: { app.unit }, set: { unit in save { $0.unit = unit } })) {
-                        Text("Metric (kg/km)").tag(WeightUnit.kg)
                         Text("Imperial (lb/mi)").tag(WeightUnit.lb)
-                    } label: { Label("Unit", systemImage: "scalemass") }
-                    unavailable("Integrations", "applewatch")
-                    NavigationLink(value: SettingsPage.shortcuts) { Label("Shortcuts", systemImage: "square.2.layers.3d") }
-                    NavigationLink(value: SettingsPage.display) { Label("Display", systemImage: "iphone") }
-                    NavigationLink(value: SettingsPage.streaks) { Label("Streaks", systemImage: "flame") }
+                        Text("Metric (kg/km)").tag(WeightUnit.kg)
+                    } label: { iconLabel("Unit", "scalemass") }
+                    .tint(Theme.secondary)
+                    unavailable("Integrations", "heart.text.square")
+                    NavigationLink(value: SettingsPage.shortcuts) { iconLabel("Shortcuts", "square.2.layers.3d") }
+                    NavigationLink(value: SettingsPage.display) { iconLabel("Display", "iphone") }
+                    NavigationLink(value: SettingsPage.streaks) { iconLabel("Streaks", "flame") }
                     unavailable("Record Celebrations", "trophy")
                 }
                 Section {
-                    NavigationLink(value: SettingsPage.reminders) { Label("Workout Reminders", systemImage: "calendar") }
-                    Button { restOpen = true } label: {
-                        HStack { Label("Default Interset Rest", systemImage: "timer").foregroundStyle(.primary); Spacer(); Text(Format.rest(app.preferences.restSeconds ?? 120)).foregroundStyle(.secondary) }
+                    NavigationLink(value: SettingsPage.reminders) { iconLabel("Workout Reminders", "calendar") }
+                    NavigationLink(value: SettingsPage.rest) {
+                        HStack {
+                            iconLabel("Default Interset Rest", "timer")
+                            Spacer()
+                            Text(Format.rest(app.preferences.restSeconds ?? 120)).foregroundStyle(.secondary)
+                        }
                     }
                 }
                 Section {
-                    NavigationLink(value: SettingsPage.help) { Label("Help & Feedback", systemImage: "questionmark.circle") }
-                    NavigationLink(value: SettingsPage.versions) { Label("Version History", systemImage: "info.circle") }
+                    NavigationLink(value: SettingsPage.help) { iconLabel("Help & Feedback", "questionmark.circle") }
+                    NavigationLink(value: SettingsPage.versions) { iconLabel("Version History", "info.circle") }
                 }
                 if let error { ErrorText(text: error) }
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.disabled(flow.isWorking || busy) } }
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button { dismiss() } label: {
+                        Image(systemName: "checkmark").fontWeight(.bold).foregroundStyle(.white)
+                            .frame(width: 32, height: 32).background(Theme.green, in: .circle)
+                    }
+                    .accessibilityLabel("Done")
+                    .disabled(flow.isWorking || busy)
+                }
+            }
             .navigationDestination(for: SettingsPage.self) { page in
                 SettingsPageView(page: page, flow: flow, path: $path)
             }
-            .sheet(isPresented: $restOpen) { RestDefaultSheet() }
         }
         .interactiveDismissDisabled(flow.isWorking || busy)
     }
 
     private func unavailable(_ title: String, _ symbol: String) -> some View {
-        HStack { Label(title, systemImage: symbol); Spacer(); Text("Unavailable").foregroundStyle(.secondary) }.foregroundStyle(.secondary)
+        HStack { iconLabel(title, symbol); Spacer(); Text("Unavailable") }.foregroundStyle(.secondary)
     }
 
     private func save(_ change: @escaping @Sendable (inout SettingsRecord) -> Void) {
@@ -212,9 +233,16 @@ private struct SettingsPageView: View {
     @State private var prepared: PreparedFile?
     @State private var stage: String?
     @State private var pickingJson = false
+    @State private var restSeconds: Int?
 
     var body: some View {
-        List { content }
+        Group {
+            switch page {
+            case .reminders: ScrollView { reminders }
+            case .rest: ScrollView { rest }
+            default: List { content }
+            }
+        }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .disabled(flow.isWorking)
@@ -248,6 +276,7 @@ private struct SettingsPageView: View {
         case .display: "Display"
         case .streaks: "Streaks"
         case .reminders: "Workout Reminder"
+        case .rest: "Rest Timer"
         case .help: "Help & Feedback"
         case .versions: "Version History"
         case .data: "Data"
@@ -265,13 +294,19 @@ private struct SettingsPageView: View {
             }
         case .display: display
         case .streaks: streaks
-        case .reminders: reminders
+        case .reminders, .rest: EmptyView()
         case .help: help
         case .versions:
             Section {
-                LabeledContent("Version", value: SettingsSheet.version)
-                Text("\(Brand.name) Native is a pre-1.0 rewrite of the \(Brand.name) web app. The release version is not a measure of completeness.")
-                    .font(.footnote).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Text(SettingsSheet.version).font(.headline)
+                        Spacer()
+                        Text("Current").foregroundStyle(.secondary)
+                    }
+                    Text("\(Brand.name) Native is a pre-1.0 rewrite of the \(Brand.name) web app. The release version is not a measure of completeness.")
+                }
+                .padding(.vertical, 6)
             }
         case .data: EmptyView()
         }
@@ -393,58 +428,270 @@ private struct SettingsPageView: View {
                 Text("Match Device").tag("system")
                 Text("Always Light").tag("light")
                 Text("Always Dark").tag("dark")
-            } label: { Label("Theme", systemImage: "paintpalette") }
+            } label: { iconLabel("Theme", "paintpalette", Theme.green) }
+            .tint(Theme.secondary)
+        }
+        Section {
             Picker(selection: Binding(get: { app.preferences.notepadMode == true }, set: { value in save { $0.notepadMode = value } })) {
                 Text("On").tag(true)
                 Text("Off").tag(false)
-            } label: { Label("Notepad Mode", systemImage: "note.text") }
-        } footer: { Text("Notepad Mode keeps the screen awake while \(Brand.name) is open.") }
+            } label: { iconLabel("Notepad Mode", "lock.slash", Theme.green) }
+            .tint(Theme.secondary)
+        } footer: { Text("Keeps the screen awake for faster logging. Battery impact may vary.") }
     }
 
     @ViewBuilder private var streaks: some View {
         let goal = app.preferences.streakGoal ?? 3
-        Section("Workout Goal") {
+        Section {
             Stepper("\(goal) workouts per week", value: Binding(get: { goal }, set: { value in save { $0.streakGoal = value } }), in: 1...7)
+        } header: { Text("Workout Goal") } footer: {
+            Text("Your target weekly workout frequency. The streak threshold adapts towards this goal as your streak grows.")
         }
         Section {
-            Toggle("Streak Celebration", isOn: Binding(get: { app.preferences.streakCongratulations ?? false }, set: { on in
+            Toggle("Daily Congratulations", isOn: Binding(get: { app.preferences.streakCongratulations ?? false }, set: { on in
                 withPermission(on) { $0.streakCongratulations = on }
             }))
+            .tint(Theme.green)
         } header: { Text("Notifications") } footer: {
-            Text("A notification right after the first set of the day that keeps your streak going.")
+            Text("Celebrate every new streak day.")
+        }
+    }
+
+    // MARK: Workout Reminder (look of the original's day ruler; a tap list replaces the scroll ruler)
+
+    private static let reminderDays = [14, 7, 5, 4, 3, 2, 1, 0]
+    private static let phases: [(name: String, range: String, color: Color)] = [
+        ("Building", "D0–1", Color(hex: 0x77C5F5)), ("Ready", "D2–3", Color(hex: 0x60D26D)), ("Holding", "D4–20", Color(hex: 0xF3CE49)),
+        ("Size dips", "W3", Color(hex: 0xED974F)), ("Slides", "W4+", Color(hex: 0xE16861)),
+    ]
+    private static let offGray = Color(dark: 0x8E8E93, light: 0x8A8A8E)
+
+    private static func phaseIndex(_ days: Int) -> Int? {
+        switch days {
+        case 1: 0
+        case 2, 3: 1
+        case 4...20: 2
+        default: nil
         }
     }
 
     @ViewBuilder private var reminders: some View {
-        Section {
-            VStack(spacing: 10) {
-                Image(systemName: "calendar.badge.clock").font(.system(size: 56)).foregroundStyle(Theme.green)
-                Text("Get a notification when it’s been a while since your last workout.").multilineTextAlignment(.center).foregroundStyle(.secondary)
+        let days = app.preferences.workoutReminderDays ?? 0
+        let phase = Self.phaseIndex(days)
+        VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(days == 0 ? "REMINDERS OFF" : "REMINDERS ON").font(.footnote.monospaced()).tracking(1.5).foregroundStyle(.secondary)
+                Text("What time off does").font(.title2.bold())
+                Text("Pick a day to see what happens to your muscles after that long without a workout. If you haven’t trained by then, \(Brand.name) nudges you.")
+                    .font(.body).foregroundStyle(.secondary)
             }
-            .frame(maxWidth: .infinity)
-            .listRowBackground(Color.clear)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(Color.ink(0.15), lineWidth: 1))
+
+            HStack {
+                Text("IF YOU STAY AWAY")
+                Spacer()
+                Text(days == 0 ? "OFF" : "DAY \(days)")
+            }
+            .font(.footnote.monospaced()).tracking(1.5).foregroundStyle(.secondary)
+            .padding(.horizontal, 4)
+
+            HStack(alignment: .top, spacing: 6) {
+                ForEach(Array(Self.phases.enumerated()), id: \.offset) { index, item in
+                    VStack(spacing: 8) {
+                        Capsule().fill(item.color).frame(height: 8)
+                        Text(item.name).font(.footnote)
+                        Text(item.range).font(.caption2.monospaced()).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .opacity(days == 0 || phase == index ? 1 : 0.35)
+                }
+            }
+            .accessibilityElement(children: .combine)
+
+            HStack(alignment: .center, spacing: 28) {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Self.reminderDays, id: \.self) { n in
+                        let selected = n == days
+                        let color = n == 0 ? Self.offGray : Self.phases[Self.phaseIndex(n) ?? 2].color
+                        Button { setReminder(n) } label: {
+                            HStack(spacing: 10) {
+                                Capsule().fill(color.opacity(selected ? 1 : 0.55)).frame(width: selected ? 44 : 28, height: 3)
+                                Text(n == 0 ? "Off" : "\(n)d").font(selected ? .headline : .subheadline)
+                                    .foregroundStyle(selected ? color : Color.secondary)
+                            }
+                            .frame(height: 40)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(busy)
+                        .accessibilityLabel(n == 0 ? "Off" : "\(n) days")
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                    }
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Workout nudges are").font(.title3).foregroundStyle(.secondary)
+                    Text(days == 0 ? "Off" : "\(days) \(days == 1 ? "day" : "days")")
+                        .font(.system(size: 52, weight: .bold)).minimumScaleFactor(0.6).lineLimit(1)
+                        .foregroundStyle(days == 0 ? Self.offGray : (Self.phases[phase ?? 2].color))
+                    Text(days == 0 ? "Tap a day\nto turn them on" : "Without a workout\nbefore the first nudge")
+                        .font(.title3).foregroundStyle(.secondary)
+                    HStack(spacing: 8) {
+                        Circle().fill(days == 0 ? Self.offGray : Theme.green).frame(width: 8, height: 8)
+                        Text(days == 0 ? "NO NUDGES SCHEDULED" : "NUDGE AFTER \(days) \(days == 1 ? "DAY" : "DAYS")")
+                            .font(.footnote.monospaced()).tracking(1)
+                    }
+                    .padding(.horizontal, 12).padding(.vertical, 9)
+                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.ink(0.2), lineWidth: 1))
+                }
+                Spacer(minLength: 0)
+            }
+            if let error { ErrorText(text: error) }
         }
-        Section {
-            Picker("Remind after", selection: Binding(get: { app.preferences.workoutReminderDays ?? 0 }, set: { days in
-                withPermission(days > 0) { $0.workoutReminderDays = days }
-            })) {
-                Text("Off").tag(0)
-                ForEach([1, 2, 3, 4, 5, 7, 14], id: \.self) { n in Text("\(n) \(n == 1 ? "day" : "days") inactive").tag(n) }
+        .padding(16)
+    }
+
+    private func setReminder(_ n: Int) {
+        withPermission(n > 0) { $0.workoutReminderDays = n }
+    }
+
+    // MARK: Default Interset Rest (ring shows the time; a slider and -1s/+1s set it)
+
+    @ViewBuilder private var rest: some View {
+        let loaded = restSeconds ?? (app.preferences.restSeconds ?? 120)
+        let tier = Self.restTier(loaded)
+        VStack(spacing: 22) {
+            ZStack {
+                Circle().stroke(Color.ink(0.1), lineWidth: 26)
+                Circle().trim(from: 0, to: min(Double(loaded), 600) / 600)
+                    .stroke(Theme.green, style: StrokeStyle(lineWidth: 26, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                VStack(spacing: 6) {
+                    Text(loaded == 0 ? "Off" : Self.clock(loaded)).font(.system(size: 64, weight: .light)).monospacedDigit()
+                        .minimumScaleFactor(0.6).lineLimit(1)
+                    HStack(spacing: 8) {
+                        Circle().fill(loaded == 0 ? Self.offGray : Theme.green).frame(width: 9, height: 9)
+                        Text(loaded == 0 ? "Rest timer off" : tier.label).font(.title3).foregroundStyle(.secondary)
+                    }
+                }
+                .padding(40)
             }
+            .frame(width: 290, height: 290)
+            .padding(.top, 10)
+
+            Slider(value: Binding(get: { Double(min(loaded, 600)) }, set: { restSeconds = Int($0.rounded()) }), in: 0...600, step: 1)
+                .tint(Theme.green)
+                .accessibilityLabel("Rest between sets")
+
+            HStack {
+                restPill("−1s") { restSeconds = max(0, loaded - 1) }.disabled(loaded == 0)
+                Spacer()
+                Text("Drag the slider").font(.subheadline).foregroundStyle(.secondary)
+                Spacer()
+                restPill("+1s") { restSeconds = min(3600, loaded + 1) }.disabled(loaded >= 3600)
+            }
+
+            HStack {
+                Button { restSeconds = 0; saveRest(0) } label: {
+                    Text("Turn Off").font(.title3).foregroundStyle(Color.inkText)
+                        .frame(width: 86, height: 86)
+                        .background(Color.ink(0.1), in: .circle)
+                        .overlay(Circle().strokeBorder(Color.ink(0.12), lineWidth: 3))
+                }
+                .disabled(busy)
+                Spacer()
+                Button { saveRest(loaded) } label: {
+                    Text("Save").font(.title3.bold()).foregroundStyle(Theme.green)
+                        .frame(width: 86, height: 86)
+                        .background(Theme.green.opacity(0.2), in: .circle)
+                        .overlay(Circle().strokeBorder(Theme.green.opacity(0.35), lineWidth: 3))
+                }
+                .disabled(busy)
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, 12)
+
+            if loaded > 0 {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Text(tier.title).font(.footnote.monospaced()).tracking(1.5).foregroundStyle(Theme.green)
+                        Spacer()
+                        Text(tier.range).font(.footnote.monospaced()).foregroundStyle(.secondary)
+                    }
+                    Text(tier.text).font(.body)
+                    if let good = tier.good {
+                        Divider()
+                        HStack(spacing: 10) {
+                            Text("GOOD FOR").font(.caption.monospaced()).foregroundStyle(.secondary)
+                            Text(good)
+                        }
+                    }
+                }
+                .padding(16)
+                .background(Theme.green.opacity(0.12), in: .rect(cornerRadius: 22))
+                .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(Theme.green.opacity(0.4), lineWidth: 1))
+            }
+            if let error { ErrorText(text: error) }
+        }
+        .padding(16)
+        .onAppear { if restSeconds == nil { restSeconds = app.preferences.restSeconds ?? 120 } }
+    }
+
+    private func restPill(_ title: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(.headline).foregroundStyle(Color.inkText)
+                .frame(width: 68, height: 36)
+                .background(Color.ink(0.1), in: .capsule)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private static func clock(_ seconds: Int) -> String { String(format: "%d:%02d", seconds / 60, seconds % 60) }
+
+    private static func restTier(_ seconds: Int) -> (label: String, title: String, range: String, text: String, good: String?) {
+        if seconds < 120 {
+            return ("Time efficient", "MORE SETS PER SESSION", "0:01–1:59",
+                    "60 to 120 seconds is enough to maximize strength gains for newer lifters. Muscle growth differs little between rest lengths.",
+                    "Isolation and machine work")
+        } else if seconds < 300 {
+            return ("Build Muscle", "BUILD MUSCLE", "2:00–4:59", "Get toned/bigger.", nil)
+        } else {
+            return ("Increase Strength", "INCREASE STRENGTH", "5:00+", "Maximize muscular power.", nil)
+        }
+    }
+
+    private func saveRest(_ total: Int) {
+        guard total == 0 || (1...3600).contains(total) else { error = "Choose a duration from 1 second to 60 minutes."; return }
+        submit($busy, $error) {
+            try await app.run { d, clock in try d.savePreferences(rest: total, clock) { $0.restSeconds = total } }
+            path.removeLast()
         }
     }
 
     @ViewBuilder private var help: some View {
-        Section("Sets") {
+        Section {
+            unavailableRow("Feature Requests", "tray.and.arrow.down", Theme.green)
+        } footer: { Text("Vote for app improvements that matter to you.") }
+        Section {
+            unavailableRow("Report Issues", "ant", Theme.red)
+            unavailableRow("Contact", "envelope", Theme.blue)
+        }
+        Section {
+            unavailableRow("Drop a 5 Star Rating", "star", Theme.yellow)
+            unavailableRow("Share app with Friends", "square.and.arrow.up")
+        } footer: { Text("Show your Support") }
+        Section("Tips") {
             Text("Swipe right on an exercise to log a set. Swipe right on a set to repeat it; swipe left to delete it. Undo appears for five seconds.")
             Text("The Weight chip fills in your latest body weight. The date chip backfills a set at another time.")
-        }
-        Section("Sessions") {
             Text("Start a session from the bar above the tabs. Sets you log while it runs are linked to it. After 10 minutes without a set, \(Brand.name) asks whether you are done; Finish Workout ends at your last set.")
-        }
-        Section("Data") {
             Text("Everything stays on this iPhone. Export JSON regularly and keep the file in Files or iCloud Drive.")
         }
+    }
+
+    private func unavailableRow(_ title: String, _ symbol: String, _ color: Color = Color(dark: 0x9E9EA5, light: 0x8A8A8E)) -> some View {
+        HStack { iconLabel(title, symbol, color); Spacer(); Text("Unavailable").foregroundStyle(.secondary) }
+            .opacity(0.6)
     }
 
     private func save(_ change: @escaping @Sendable (inout SettingsRecord) -> Void) {

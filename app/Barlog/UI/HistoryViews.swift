@@ -306,9 +306,10 @@ struct SetRowView: View {
     }
 }
 
-/// Record markers shown in the set list, derived from the original (Incline Dumbbell Press, 2026-12-10):
-/// - a trophy on each set that CURRENTLY holds a repetition record: the heaviest weight lifted for at
-///   least N reps, for some N (ties keep the earlier set). A beaten record loses its trophy.
+/// Record markers shown in the set list, derived from the original (tested with added sets, 2026-12-11):
+/// - a trophy on each set that is on the "best front": no OTHER set (any day) has at least the same reps and
+///   at least the same weight with one of the two strictly greater. Of exact ties (same reps and weight)
+///   only the earliest set keeps the trophy. A beaten set loses its trophy.
 /// - a "Volume" badge on the one day with the highest total volume (ties keep the earlier day).
 struct RecordMarks {
     var weightSets = Set<String>()
@@ -316,15 +317,23 @@ struct RecordMarks {
 
     init(_ sets: [SetRecord]) {
         let ordered = sets.sorted(by: Progress.ordered).filter { $0.reps > 0 }
-        let maxReps = ordered.map(\.reps).max() ?? 0
-        if maxReps > 0 {
-            for n in 1...maxReps {
-                var holder: SetRecord?
-                for s in ordered where s.reps >= n {
-                    if holder == nil || Progress.kg(s) > Progress.kg(holder!) + 1e-9 { holder = s }
+        let eps = 1e-9
+        for (i, s) in ordered.enumerated() {
+            let kg = Progress.kg(s)
+            var hasTrophy = true
+            for (j, o) in ordered.enumerated() where j != i {
+                let okg = Progress.kg(o)
+                if o.reps >= s.reps, okg >= kg - eps, o.reps > s.reps || okg > kg + eps {
+                    hasTrophy = false
+                    break
                 }
-                if let holder { weightSets.insert(holder.id) }
+                // An earlier set with the same reps and weight keeps the trophy instead.
+                if j < i, o.reps == s.reps, abs(okg - kg) <= eps {
+                    hasTrophy = false
+                    break
+                }
             }
+            if hasTrophy { weightSets.insert(s.id) }
         }
         var volumes: [String: Double] = [:]
         for s in ordered { volumes[s.performedLocalDate, default: 0] += Progress.kg(s) * Double(s.reps) }

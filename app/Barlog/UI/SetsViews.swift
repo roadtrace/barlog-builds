@@ -369,7 +369,6 @@ struct ExerciseListView: View {
 
     private var optionsMenu: some View {
         Menu {
-            Button { showOrganize = true } label: { Label("Organize exercises", systemImage: "line.3.horizontal") }
             if workoutId != nil { Button { showInfo = true } label: { Label("Info", systemImage: "info.circle") } }
             Menu {
                 Picker("Sort By", selection: Binding(get: { preference.sort }, set: { sort in setSort(sort) })) {
@@ -377,6 +376,9 @@ struct ExerciseListView: View {
                     Label("Alphabetical", systemImage: "textformat.abc").tag("alphabetical")
                     Label("Manual", systemImage: "list.number").tag("manual")
                 }
+                .pickerStyle(.inline)
+                Divider()
+                Button { showOrganize = true } label: { Label("Organize Exercises…", systemImage: "line.3.horizontal") }
             } label: {
                 Label("Sort By", systemImage: "arrow.up.arrow.down")
                 Text(["recent": "Recently Done", "alphabetical": "Alphabetical", "manual": "Manual"][preference.sort] ?? "")
@@ -387,7 +389,7 @@ struct ExerciseListView: View {
             Button {
                 let show = !preference.showHelp
                 submit($busy, $error) { try await app.run { d, clock in try d.saveListPreference(workoutId: workoutId, clock) { $0.showHelp = show } } }
-            } label: { Label(preference.showHelp ? "Hide Help" : "Show Help", systemImage: "questionmark.circle") }
+            } label: { Label(preference.showHelp ? "Hide Help" : "Show Help", systemImage: preference.showHelp ? "questionmark.circle.fill" : "questionmark.circle") }
         } label: {
             Image(systemName: "ellipsis")
         }

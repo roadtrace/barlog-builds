@@ -25,4 +25,21 @@ struct RecordMarksTests {
         // Original: the "Volume" badge only on Thu 22 Oct.
         #expect(marks.volumeDays == ["2026-10-22"])
     }
+
+    @Test func trophiesFollowTheOriginalsBestFrontRule() {
+        let sets = [
+            set("y4", "2026-12-09", 1, 4, "100"),
+            set("a", "2026-12-10", 10, 10, "30"), set("b", "2026-12-10", 11, 11, "30"),
+            set("c", "2026-12-10", 12, 5, "40"), set("d", "2026-12-10", 13, 5, "40"),
+            set("e", "2026-12-10", 14, 8, "50"), set("f", "2026-12-10", 15, 6, "55"),
+            set("g", "2026-12-10", 16, 3, "60"), set("h", "2026-12-10", 17, 12, "20"),
+            set("i", "2026-12-10", 18, 5, "100"),
+        ]
+        #expect(RecordMarks(sets).weightSets == ["b", "e", "f", "h", "i"])
+    }
+
+    @Test func identicalSetsGiveTheTrophyToTheFirstOnly() {
+        let sets = [set("first", "2026-12-10", 1, 5, "40"), set("second", "2026-12-10", 2, 5, "40")]
+        #expect(RecordMarks(sets).weightSets == ["first"])
+    }
 }

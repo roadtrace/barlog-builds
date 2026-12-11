@@ -301,7 +301,7 @@ struct CatalogDetailSheet: View {
                     }
                     if let linked {
                         Section {
-                            Text(linked.archivedAt != nil ? "Already in your archived exercises. Restore it from Exercise list options → Organize exercises." : "Already saved in My Exercises.")
+                            Text(linked.archivedAt != nil ? "Already in your archived exercises. Restore it from Exercise list options → Sort By → Organize Exercises." : "Already saved in My Exercises.")
                             if let workoutId, linked.archivedAt == nil, !app.data.members(of: workoutId).contains(where: { $0.exerciseId == linked.id }) {
                                 Button("Add to workout") {
                                     submit($busy, $error) {
@@ -472,7 +472,7 @@ struct ExerciseOptionSheet: View {
                 Button("Confirm removal", role: .destructive) { archive() }
                 Button("Keep exercise", role: .cancel) {}
             } message: {
-                Text("Remove this exercise from active lists in every workout? All logged sets and memberships stay saved. You can restore it through Organize exercises.")
+                Text("Remove this exercise from active lists in every workout? All logged sets and memberships stay saved. You can restore it through Exercise list options → Sort By → Organize Exercises.")
             }
         case .rest:
             Section {
@@ -1024,28 +1024,37 @@ struct StreakGauge: View {
                         hatch.stroke(line, with: .color(Color(dark: 0x2E3034, light: 0xD1D1D6)), lineWidth: 1.5)
                         x += 5
                     }
-                    let steps = max(1, target)
-                    for i in 0...steps {
-                        let a = Angle.degrees(start + sweep * Double(i) / Double(steps)).radians
-                        let dir = CGPoint(x: cos(a), y: sin(a))
-                        if i > 0 && i < steps {
-                            var cut = Path()
-                            cut.move(to: CGPoint(x: c.x + dir.x * (r - width / 2), y: c.y + dir.y * (r - width / 2)))
-                            cut.addLine(to: CGPoint(x: c.x + dir.x * (r + width / 2), y: c.y + dir.y * (r + width / 2)))
-                            context.stroke(cut, with: .color(Color(dark: 0x18191A, light: 0xFFFFFF)), lineWidth: 2)
-                        }
-                    }
                 }
                 Circle()
                     .trim(from: 0, to: sweep / 360 * shown)
-                    // Measured on the original (P3): #367D41 at the start to #60D26D at the tip.
-                    .stroke(AngularGradient(colors: [Color(hex: 0x367D41), Color(hex: 0x60D26D)],
+                    // Measured on the original (P3): the gradient runs along the fill, from its start to its head.
+                    .stroke(AngularGradient(gradient: Gradient(stops: [
+                                .init(color: Color(hex: 0x377E41), location: 0),
+                                .init(color: Color(hex: 0x3B8645), location: 0.10),
+                                .init(color: Color(hex: 0x40914B), location: 0.25),
+                                .init(color: Color(hex: 0x4AA656), location: 0.50),
+                                .init(color: Color(hex: 0x55BA61), location: 0.75),
+                                .init(color: Color(hex: 0x5CC968), location: 0.90),
+                                .init(color: Color(hex: 0x5FD06C), location: 1)]),
                                             center: .center, startAngle: .degrees(0), endAngle: .degrees(max(1, sweep * shown))),
                             style: StrokeStyle(lineWidth: width, lineCap: .round))
                     .rotationEffect(.degrees(start))
                     .frame(width: 2 * r, height: 2 * r)
-                    .shadow(color: Color(hex: 0x60D26D).opacity(0.55), radius: 12)
+                    .shadow(color: Color(hex: 0x60D26D).opacity(0.25), radius: 10)
                     .position(c)
+                // Black dividers between the day segments, on top of the fill and the track,
+                // at the same angles as the outer day ticks.
+                Canvas { context, _ in
+                    let steps = max(1, target)
+                    for i in 1..<max(1, steps) {
+                        let a = Angle.degrees(start + sweep * Double(i) / Double(steps)).radians
+                        let dir = CGPoint(x: cos(a), y: sin(a))
+                        var cut = Path()
+                        cut.move(to: CGPoint(x: c.x + dir.x * (r - width / 2), y: c.y + dir.y * (r - width / 2)))
+                        cut.addLine(to: CGPoint(x: c.x + dir.x * (r + width / 2), y: c.y + dir.y * (r + width / 2)))
+                        context.stroke(cut, with: .color(Color(dark: 0x181919, light: 0xFFFFFF)), lineWidth: 2.25)
+                    }
+                }
                 // Ticks: dim ahead of the arc, white with a glow once the arc has passed them.
                 ForEach(0...max(1, target), id: \.self) { i in
                     let f = Double(i) / Double(max(1, target))
