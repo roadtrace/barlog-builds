@@ -17,6 +17,11 @@ enum CaretAtEnd {
                 MainActor.assumeIsolated { moveToEnd(input) }
             }
         }
+        // The plates keyboard attaches to the weight field when it begins editing (PlatesInput).
+        center.addObserver(forName: UITextField.textDidBeginEditingNotification, object: nil, queue: .main) { note in
+            nonisolated(unsafe) let field = note.object as? UITextField
+            MainActor.assumeIsolated { if let field { PlatesInput.shared.didBegin(field) } }
+        }
     }
 
     /// UIKit places the cursor at the tap point after this notification, so the move waits for

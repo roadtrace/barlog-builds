@@ -35,14 +35,8 @@ struct EntrySheet: View {
     @State private var prepared = false
     // Plates keyboard (PlatesKeyboard.swift). Counts are per plate weight and reset when the sheet opens.
     private let gymStore = PlateGymStore.shared
-    @State private var showPlates = false
-    /// The sheet's current height. iOS keeps a presented sheet at its old height when the detent list
-    /// changes (build 110: the plates pushed the rows out), so the plates move it explicitly.
-    @State private var detent: PresentationDetent = .height(EntrySheet.collapsedHeight)
-    @State private var plateCounts: [Double: Int] = [:]
-    @State private var plateHistory: [PlateTap] = []
-    /// The weight text the plates wrote last. Any other text means the user typed, so the counts are cleared.
-    @State private var lastPlateWeight: String?
+    /// The plate tiles, shown as the weight field's keyboard (PlatesKeyboard.swift, PlatesInput).
+    private let plates = PlatesInput.shared
     @State private var showGyms = false
     @State private var newGym: PlateGym?
 
@@ -89,12 +83,6 @@ struct EntrySheet: View {
                     .padding(.top, 14)
             }
             Spacer(minLength: 0)
-            if platesVisible, let gym = gymStore.defaultGym {
-                PlatesPanel(gym: gym, counts: plateCounts, canUndo: !plateHistory.isEmpty,
-                            onTap: tapPlate, onKeyboard: showKeyboard, onUndo: undoPlate)
-                    .padding(.horizontal, -12)
-                    .transition(.opacity)
-            }
         }
         .padding(.horizontal, 23)
         .contentShape(.rect)
@@ -104,19 +92,7 @@ struct EntrySheet: View {
         })
         // One fixed height. Changing the detent with the keyboard (builds 31-38) left the sheet cut off
         // after the keyboard closed; the user accepts the extra space above the keyboard.
-        .presentationDetents(platesVisible ? [baseDetent, platesDetent] : [baseDetent], selection: $detent)
-        // Follow the plates: tall while they show, normal otherwise.
-        .onChange(of: platesVisible, initial: true) { _, visible in
-            let target = visible ? platesDetent : baseDetent
-            if detent != target { withAnimation(.snappy) { detent = target } }
-        }
-        .onChange(of: baseDetent) { _, base in
-            if !platesVisible, detent != base { detent = base }
-        }
-        // Dragging the tall sheet down to the normal height hides the plates.
-        .onChange(of: detent) { _, value in
-            if value == baseDetent, showPlates { withAnimation { showPlates = false } }
-        }
+        .presentationDetents([baseDetent])
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(saving)
         .onAppear(perform: prepare)
@@ -126,10 +102,12 @@ struct EntrySheet: View {
             if digits != value { reps = digits }
         }
         .onChange(of: focus) { _, field in
-            // The system keyboard is back (a field was tapped): the plates keyboard gives way to it.
-            if field != nil, showPlates { withAnimation { showPlates = false } }
+            // Plates are the weight field's keyboard: any other field (or no field) gets the system keyboard again.
+            if field != .weight, plates.isShowing { plates.stop() }
         }
-        .onChange(of: gymStore.defaultGym) { _, _ in clearPlateCounts() }
+        .onChange(of: gymStore.defaultGym) { _, gym in plates.updateGym(gym) }
+        .onChange(of: unit) { _, value in plates.setUnit(value) }
+        .onDisappear { plates.end() }
         .sheet(isPresented: $showDate) {
             SetDateSheet(initial: date ?? Date()) { picked in date = picked }
         }
@@ -139,17 +117,11 @@ struct EntrySheet: View {
         }
     }
 
-    private var platesVisible: Bool { showPlates && gymStore.defaultGym != nil && exercise != nil }
+    private var platesVisible: Bool { plates.isShowing }
 
     /// Normal height: the fixed collapsed height plus the duration row and repeat caption when shown.
     private var baseDetent: PresentationDetent {
         .height(Self.collapsedHeight + (duration != nil ? 40 : 0) + (source != nil ? 24 : 0))
-    }
-
-    /// With the plates: the normal height plus the panel and the home-indicator inset.
-    private var platesDetent: PresentationDetent {
-        .height(Self.collapsedHeight + (duration != nil ? 40 : 0) + (source != nil ? 24 : 0)
-                + PlatesPanel.height + PlatesPanel.bottomInset)
     }
 
     // MARK: Rows
@@ -174,7 +146,7 @@ struct EntrySheet: View {
                     valueField($weight, unitLabel: unit.rawValue, accessibility: "Weight", field: .weight)
                         .onChange(of: weight) { _, newValue in
                             if focus == .weight { anchor = (newValue, unit) }
-                            if newValue != lastPlateWeight { clearPlateCounts() }
+                            plates.weightChanged(newValue)
                         }
                     Spacer(minLength: 4)
                     VStack(spacing: 8) {
@@ -320,51 +292,15 @@ struct EntrySheet: View {
     /// Makes the gym the default, then swaps the system keyboard for the plates keyboard.
     private func pickGym(_ id: String) {
         gymStore.setDefault(id)
-        clearPlateCounts()
-        focus = nil
-        withAnimation { showPlates = true }
+        guard exercise != nil, let gym = gymStore.defaultGym else { return }
+        let weightFocused = focus == .weight
+        plates.start(gym: gym, weight: $weight, unit: unit, weightFocused: weightFocused)
+        if !weightFocused { focus = .weight }
     }
 
     private func hidePlates() {
-        withAnimation { showPlates = false }
-    }
-
-    /// The keyboard icon: hide the tiles and bring the system keyboard back on the weight field.
-    private func showKeyboard() {
-        withAnimation { showPlates = false }
-        focus = .weight
-    }
-
-    private func clearPlateCounts() {
-        plateCounts = [:]
-        plateHistory = []
-        lastPlateWeight = nil
-    }
-
-    private func tapPlate(_ plate: Double, _ delta: Int) {
-        let next = (plateCounts[plate] ?? 0) + delta
-        guard next >= 0 else { return }   // "-" at 0 does nothing
-        plateCounts[plate] = next
-        plateHistory.append(PlateTap(plate: plate, delta: delta))
-        Haptics.selection()
-        writePlateTotal()
-    }
-
-    private func undoPlate() {
-        guard let last = plateHistory.popLast() else { return }
-        plateCounts[last.plate] = max(0, (plateCounts[last.plate] ?? 0) - last.delta)
-        Haptics.selection()
-        writePlateTotal()
-    }
-
-    /// Weight = start + 2 x plates, in the gym's unit, converted to the sheet's unit.
-    private func writePlateTotal() {
-        guard let gym = gymStore.defaultGym else { return }
-        let total = Units.rounded(gym.total(counts: plateCounts), places: 4)
-        let text = Units.convert(Units.numberString(total), from: gym.unit, to: unit)
-        lastPlateWeight = text
-        weight = text
-        anchor = (text, unit)
+        plates.stop()
+        focus = nil
     }
 
     private func showInfo(_ text: String) {

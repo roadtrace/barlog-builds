@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // Plates keyboard: gyms (bar weight and the plates the gym has) and the tile keyboard of the entry sheet.
 // Gyms live on this device only, as JSON in UserDefaults (like multisets). They are not part of backups.
@@ -412,5 +413,167 @@ struct PlatesPanel: View {
         .buttonStyle(.plain)
         .foregroundStyle(Color.inkText.opacity(0.7))
         .background(Self.tileFill, in: .rect(cornerRadius: 6))
+    }
+}
+
+// MARK: - Plates as the weight field's keyboard
+
+/// The plate tiles replace the system keyboard of the entry popup's weight field (UIKit `inputView`),
+/// the way the original does it. iOS then sizes and animates the tiles like a keyboard, so the popup
+/// keeps its normal layout. Builds 108-111 put the tiles inside the popup and had to resize it, which
+/// iOS 26 does not do reliably while a sheet is open: the rows were cut.
+@MainActor
+@Observable
+final class PlatesInput {
+    static let shared = PlatesInput()
+
+    /// The gym whose plates show; nil when the plates keyboard is off.
+    private(set) var gym: PlateGym?
+    private(set) var counts: [Double: Int] = [:]
+    private(set) var history: [PlateTap] = []
+    /// True while the tiles are the weight field's keyboard.
+    private(set) var isShowing = false
+
+    @ObservationIgnored private var weight: Binding<String>?
+    @ObservationIgnored private var unit: WeightUnit = .lb
+    /// The weight text the plates wrote last; any other text means it was changed another way.
+    @ObservationIgnored private var lastWritten: String?
+    /// The text field that began editing last (from CaretAtEnd's notification).
+    @ObservationIgnored private weak var current: UITextField?
+    @ObservationIgnored private weak var installedOn: UITextField?
+    /// One-shot: the next field that begins editing is the weight field the popup just focused.
+    @ObservationIgnored private var armed = false
+    @ObservationIgnored private var container: UIInputView?
+    @ObservationIgnored private var host: UIHostingController<PlatesInputView>?
+
+    /// Panel height above the home indicator: the panel itself.
+    static let keyboardHeight: CGFloat = PlatesPanel.height
+
+    func didBegin(_ field: UITextField) {
+        current = field
+        if armed {
+            armed = false
+            install(on: field)
+        }
+    }
+
+    /// Starts the plates for a gym. `weightFocused` says whether the weight field already has the
+    /// keyboard; otherwise the caller focuses it and the tiles attach when it begins editing.
+    func start(gym: PlateGym, weight: Binding<String>, unit: WeightUnit, weightFocused: Bool) {
+        self.gym = gym
+        self.weight = weight
+        self.unit = unit
+        clearCounts()
+        if weightFocused, let field = current, field.isFirstResponder {
+            install(on: field)
+        } else {
+            armed = true
+        }
+    }
+
+    /// The system keyboard comes back (keyboard button, another field, popup closed).
+    func stop() {
+        armed = false
+        if let field = installedOn {
+            field.inputView = nil
+            field.reloadInputViews()
+        }
+        installedOn = nil
+        isShowing = false
+    }
+
+    /// The popup closed: forget everything.
+    func end() {
+        stop()
+        gym = nil
+        weight = nil
+        clearCounts()
+    }
+
+    func setUnit(_ unit: WeightUnit) { self.unit = unit }
+
+    func updateGym(_ gym: PlateGym?) {
+        guard let current = self.gym else { return }
+        if let gym, gym.id == current.id, gym == current { return }
+        if let gym { self.gym = gym; clearCounts() } else { end() }
+    }
+
+    /// Called when the weight text changes: typed, stepped or converted values reset the counts.
+    func weightChanged(_ text: String) {
+        if text != lastWritten { clearCounts() }
+    }
+
+    func tap(_ plate: Double, _ delta: Int) {
+        let next = (counts[plate] ?? 0) + delta
+        guard next >= 0 else { return }   // "-" at 0 does nothing
+        counts[plate] = next
+        history.append(PlateTap(plate: plate, delta: delta))
+        Haptics.selection()
+        write()
+    }
+
+    func undo() {
+        guard let last = history.popLast() else { return }
+        counts[last.plate] = max(0, (counts[last.plate] ?? 0) - last.delta)
+        Haptics.selection()
+        write()
+    }
+
+    private func clearCounts() {
+        counts = [:]
+        history = []
+        lastWritten = nil
+    }
+
+    /// Weight = start + 2 x plates, in the gym's unit, converted to the popup's unit.
+    private func write() {
+        guard let gym, let weight else { return }
+        let total = Units.rounded(gym.total(counts: counts), places: 4)
+        let text = Units.convert(Units.numberString(total), from: gym.unit, to: unit)
+        lastWritten = text
+        weight.wrappedValue = text
+    }
+
+    private func install(on field: UITextField) {
+        field.inputView = keyboardView()
+        field.reloadInputViews()
+        installedOn = field
+        isShowing = true
+    }
+
+    /// A keyboard-style container (system keyboard background) holding the SwiftUI tiles, sized by
+    /// its constraints so it sits above the home indicator like the system keyboard.
+    private func keyboardView() -> UIInputView {
+        if let container { return container }
+        let box = UIInputView(frame: CGRect(x: 0, y: 0, width: 0, height: Self.keyboardHeight), inputViewStyle: .keyboard)
+        box.allowsSelfSizing = true
+        let hosting = UIHostingController(rootView: PlatesInputView())
+        hosting.view.backgroundColor = .clear
+        hosting.view.translatesAutoresizingMaskIntoConstraints = false
+        box.addSubview(hosting.view)
+        NSLayoutConstraint.activate([
+            hosting.view.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 6),
+            hosting.view.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -6),
+            hosting.view.topAnchor.constraint(equalTo: box.topAnchor),
+            hosting.view.bottomAnchor.constraint(equalTo: box.safeAreaLayoutGuide.bottomAnchor),
+            hosting.view.heightAnchor.constraint(equalToConstant: Self.keyboardHeight),
+        ])
+        container = box
+        host = hosting
+        return box
+    }
+}
+
+/// The tiles shown as the weight field's keyboard; reads the shared plates state.
+struct PlatesInputView: View {
+    private let input = PlatesInput.shared
+
+    var body: some View {
+        if let gym = input.gym {
+            PlatesPanel(gym: gym, counts: input.counts, canUndo: !input.history.isEmpty,
+                        onTap: { input.tap($0, $1) }, onKeyboard: { input.stop() }, onUndo: { input.undo() })
+        } else {
+            Color.clear.frame(height: PlatesInput.keyboardHeight)
+        }
     }
 }
