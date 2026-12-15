@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.83.0",
+          "buildVersion": "115",
+          "date": "2026-12-15T06:02:27Z",
+          "localizedDescription": "0.83.0: open exercise after recording from a plan, lower sounds",
+          "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/barlog-0.83.0-115.ipa",
+          "size": 3460832,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "0.82.0",
           "buildVersion": "114",
           "date": "2026-12-15T04:29:09Z",
@@ -34,15 +43,6 @@
           "localizedDescription": "0.81.0: sounds, taller plates, muscles page, recovery rows",
           "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/barlog-0.81.0-113.ipa",
           "size": 3308495,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "0.80.1",
-          "buildVersion": "112",
-          "date": "2026-12-11T08:54:05Z",
-          "localizedDescription": "0.80.1: plates tiles as the weight keyboard",
-          "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/barlog-0.80.1-112.ipa",
-          "size": 3006436,
           "minOSVersion": "26.0"
         }
       ],
