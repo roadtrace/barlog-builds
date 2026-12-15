@@ -9,7 +9,12 @@ enum Notifier {
         try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
     }
 
-    private static let ids = ["rest", "inactivity", "reminder", "congratulations"]
+    /// Daily workout reminders: one per day from the chosen day, for this many days ahead. Each sync
+    /// (every app open and every change) schedules them again from the last set, so they never run out
+    /// while the app is used now and then. iOS keeps at most 64 pending notifications per app.
+    static let reminderDaysAhead = 30
+    private static let reminderIds = (0..<reminderDaysAhead).map { "reminder-\($0)" }
+    private static let ids = ["rest", "inactivity", "reminder", "congratulations"] + reminderIds
 
     static func sync(_ data: BackupData, now: Int64 = Dates.now()) async {
         let center = UNUserNotificationCenter.current()
@@ -26,17 +31,30 @@ enum Notifier {
                 await add("inactivity", "Are you done with your workout?", "No new set for 10 minutes.", at: period + 600_000, now: now)
             }
         }
+        // From the chosen day after the last set, one reminder every day at the time of that set,
+        // each saying how many days it has been. A new set moves all of them.
         if let days = prefs.workoutReminderDays, days > 0, let last = data.sets.filter({ $0.performedAtMs <= now }).max(by: { $0.performedAtMs < $1.performedAtMs }) {
-            let titles = ["Your gym misses you 🏋️", "\(days) days off the bar", "Ready for a comeback?", "Your muscles are rested 💪"]
-            let title = titles[stableIndex(last.id + String(last.performedAtMs), titles.count)]
-            let body: String
-            if let name = data.exercises.first(where: { $0.id == last.exerciseId })?.name, !name.isEmpty {
-                body = "Last time: \(name). Pick up where you left off."
-            } else {
-                body = "It has been \(days) \(days == 1 ? "day" : "days") since your last workout. One set gets you going."
+            let exercise = data.exercises.first(where: { $0.id == last.exerciseId })?.name
+            for step in 0..<reminderDaysAhead {
+                let off = days + step
+                let text = reminderText(daysOff: off, step: step, exercise: exercise)
+                await add(reminderIds[step], text.title, text.body, at: last.performedAtMs + Int64(off) * 86_400_000, now: now)
             }
-            await add("reminder", title, body, at: last.performedAtMs + Int64(days) * 86_400_000, now: now)
         }
+    }
+
+    /// Reminder text for `daysOff` days without a set; `step` is 0 for the first reminder.
+    /// Milestone days get their own title; other days rotate so two days in a row never match.
+    static func reminderText(daysOff n: Int, step: Int, exercise: String?) -> (title: String, body: String) {
+        let milestones = [7: "One week off the bar", 14: "Two weeks off — start small", 21: "Three weeks away",
+                          30: "A month without a workout", 60: "Two months off — let's restart"]
+        let titles = ["Your gym misses you 🏋️ Day \(n)", "\(n) days off the bar", "Day \(n) without a workout",
+                      "\(n) days rested. Time to lift? 💪", "Comeback time: day \(n)", "Don't let \(n) become \(n + 1)"]
+        let title = step == 0 ? "\(n) days off the bar" : milestones[n] ?? titles[step % titles.count]
+        var body = "It's been \(n) \(n == 1 ? "day" : "days") since your last workout."
+        if let exercise, !exercise.isEmpty { body += " Last time: \(exercise)." }
+        body += n >= 7 ? " Even one set keeps the habit alive." : " One set gets you going."
+        return (title, body)
     }
 
     /// A number that stays the same for the same text (String.hashValue changes on every launch).

@@ -497,7 +497,7 @@ private struct SettingsPageView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(days == 0 ? "REMINDERS OFF" : "REMINDERS ON").font(.footnote.monospaced()).tracking(1.5).foregroundStyle(.secondary)
                 Text("What time off does").font(.title2.bold())
-                Text("Pick a day to see what happens to your muscles after that long without a workout. If you haven’t trained by then, \(Brand.name) nudges you.")
+                Text("Pick a day to see what happens to your muscles after that long without a workout. If you haven’t trained by then, \(Brand.name) nudges you, then again every day until your next set.")
                     .font(.body).foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -554,7 +554,7 @@ private struct SettingsPageView: View {
                         .font(.title3).foregroundStyle(.secondary)
                     HStack(spacing: 8) {
                         Circle().fill(days == 0 ? Self.offGray : Theme.green).frame(width: 8, height: 8)
-                        Text(days == 0 ? "NO NUDGES SCHEDULED" : "NUDGE AFTER \(days) \(days == 1 ? "DAY" : "DAYS")")
+                        Text(days == 0 ? "NO NUDGES SCHEDULED" : "DAILY NUDGES FROM DAY \(days)")
                             .font(.footnote.monospaced()).tracking(1)
                     }
                     .padding(.horizontal, 12).padding(.vertical, 9)
