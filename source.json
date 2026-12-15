@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.82.0",
+          "buildVersion": "114",
+          "date": "2026-12-15T04:29:09Z",
+          "localizedDescription": "0.82.0: daily workout reminders",
+          "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/barlog-0.82.0-114.ipa",
+          "size": 3308957,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "0.81.0",
           "buildVersion": "113",
           "date": "2026-12-15T04:15:52Z",
@@ -34,15 +43,6 @@
           "localizedDescription": "0.80.1: plates tiles as the weight keyboard",
           "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/barlog-0.80.1-112.ipa",
           "size": 3006436,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "0.80.0",
-          "buildVersion": "111",
-          "date": "2026-12-11T08:19:01Z",
-          "localizedDescription": "0.80.0: entry popup grows for the plates",
-          "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/barlog-0.80.0-111.ipa",
-          "size": 3004017,
           "minOSVersion": "26.0"
         }
       ],
