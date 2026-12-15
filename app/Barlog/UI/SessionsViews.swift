@@ -317,7 +317,10 @@ struct SessionAccessory: View {
             }
             .onChange(of: rest != nil) { was, isNow in
                 // A countdown that ran out (not cancelled) vibrates once.
-                if was, !isNow, app.preferences.restTimer != nil { UINotificationFeedbackGenerator().notificationOccurred(.warning) }
+                if was, !isNow, app.preferences.restTimer != nil {
+                    UINotificationFeedbackGenerator().notificationOccurred(.warning)
+                    Sounds.play(.restDone)
+                }
             }
         }
         .sheet(isPresented: $picker) {

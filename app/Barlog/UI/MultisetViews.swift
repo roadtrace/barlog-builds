@@ -678,6 +678,7 @@ private struct MultisetEditor: View {
             try await save(drafts, applyAfterRest: true)
             done.formUnion(rows.map(\.id))
             Haptics.success()
+            Sounds.play(.saved)
             app.show("Multiset recorded · \(setsLabel(drafts.count))")
             onFinish()
         }
@@ -691,6 +692,7 @@ private struct MultisetEditor: View {
             try await save(drafts, applyAfterRest: false)
             done.insert(stepId)
             Haptics.success()
+            Sounds.play(.saved)
         }
     }
 

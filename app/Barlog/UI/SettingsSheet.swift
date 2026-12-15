@@ -150,6 +150,7 @@ struct SettingsSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @AppStorage(Celebrations.recordKey) private var recordCelebrations = true
+    @AppStorage(Sounds.enabledKey) private var sounds = true
     private let plateGyms = PlateGymStore.shared
     @State private var flow = ImportFlow()
     @State private var path: [SettingsPage] = []
@@ -180,6 +181,9 @@ struct SettingsSheet: View {
                     NavigationLink(value: SettingsPage.display) { iconLabel("Display", "iphone") }
                     NavigationLink(value: SettingsPage.streaks) { iconLabel("Streaks", "flame") }
                     Toggle(isOn: $recordCelebrations) { iconLabel("Record Celebrations", "trophy") }
+                        .tint(Theme.green)
+                    // Plays through earphones even in Silent mode; the phone speaker follows the switch.
+                    Toggle(isOn: $sounds) { iconLabel("Sounds", "speaker.wave.2") }
                         .tint(Theme.green)
                 }
                 Section {

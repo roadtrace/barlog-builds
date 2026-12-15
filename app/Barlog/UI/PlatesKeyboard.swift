@@ -339,16 +339,17 @@ struct PlatesPanel: View {
     let onKeyboard: () -> Void
     let onUndo: () -> Void
 
-    /// Height of the whole panel in points (tiles 124, gap 6, bar 36, top padding 8, bottom padding 8).
-    static let height: CGFloat = 182
+    /// Height of the whole panel in points, about the system number pad's height on iOS 26
+    /// (tiles 216, gap 8, bar 40, top padding 10, bottom padding 8).
+    static let height: CGFloat = 282
     /// The sheet's bottom safe area (home indicator) on Face ID iPhones; the panel sits above it.
     static let bottomInset: CGFloat = 34
-    private static let tileHeight: CGFloat = 124
+    private static let tileHeight: CGFloat = 216
 
     private static let tileFill = Color(dark: 0x58585C, light: 0xD1D1D6)
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 8) {
             if gym.plates.count <= 7 {
                 HStack(spacing: 6) {
                     ForEach(gym.plates, id: \.self) { plate in tile(plate).frame(maxWidth: .infinity) }
@@ -377,9 +378,9 @@ struct PlatesPanel: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(Color.inkText.opacity(0.8))
-            .frame(height: 36)
+            .frame(height: 40)
         }
-        .padding(.top, 8)
+        .padding(.top, 10)
         .padding(.bottom, 8)
         .frame(height: Self.height)
     }
@@ -394,17 +395,17 @@ struct PlatesPanel: View {
                         Text("\(count)").font(.system(size: 14, weight: .bold)).foregroundStyle(.black)
                             .frame(width: 22, height: 22).background(Color.white, in: .circle)
                     } else {
-                        Image(systemName: "plus").font(.system(size: 14))
+                        Image(systemName: "plus").font(.system(size: 18))
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
             }
             .accessibilityLabel("Add \(label) plate")
-            Text(label).font(.system(size: 17)).lineLimit(1).minimumScaleFactor(0.6)
+            Text(label).font(.system(size: 22)).lineLimit(1).minimumScaleFactor(0.6)
                 .frame(height: 28).accessibilityHidden(true)
             Button { onTap(plate, -1) } label: {
-                Image(systemName: "minus").font(.system(size: 14))
+                Image(systemName: "minus").font(.system(size: 18))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .contentShape(Rectangle())
             }
@@ -509,6 +510,7 @@ final class PlatesInput {
         counts[plate] = next
         history.append(PlateTap(plate: plate, delta: delta))
         Haptics.selection()
+        Sounds.play(.tick)
         write()
     }
 
@@ -516,6 +518,7 @@ final class PlatesInput {
         guard let last = history.popLast() else { return }
         counts[last.plate] = max(0, (counts[last.plate] ?? 0) - last.delta)
         Haptics.selection()
+        Sounds.play(.tick)
         write()
     }
 

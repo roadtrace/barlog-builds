@@ -140,6 +140,7 @@ final class AppModel {
     func remove(_ message: String, _ change: @escaping @Sendable (inout BackupData, Clock) throws -> Void) async throws {
         let before = data
         try await run(change)
+        Sounds.play(.delete)
         pendingUndo = Undo(before: before, after: data)
         show(message, undo: true, seconds: 5)
     }
@@ -148,7 +149,7 @@ final class AppModel {
         guard let pending = pendingUndo else { return }
         pendingUndo = nil
         dismissNotice()
-        do { try await run { data, _ in try pending.revert(&data) } }
+        do { try await run { data, _ in try pending.revert(&data) }; Sounds.play(.undo) }
         catch { show(error.localizedDescription) }
     }
 
@@ -160,7 +161,17 @@ final class AppModel {
     private func accept(_ next: BackupData, _ generation: Int) {
         guard generation >= self.generation else { return }
         self.generation = generation
+        let wasRunning = data.runningSession?.id
         data = next
+        // Session sounds in one place, whichever button started or ended it. The first load
+        // (still loading) and a discarded session (record gone) play nothing.
+        if case .ready = phase {
+            let nowRunning = next.runningSession?.id
+            if wasRunning == nil, nowRunning != nil { Sounds.play(.sessionStart) }
+            else if let id = wasRunning, nowRunning == nil, next.sessions.contains(where: { $0.id == id }) {
+                Sounds.play(.sessionFinish)
+            }
+        }
     }
 
     func show(_ text: String, undo: Bool = false, seconds: Double = 2) {
@@ -184,7 +195,9 @@ final class AppModel {
     /// when no session ran, the start-session prompt (at most once per app launch).
     func celebrate(newSet: SetRecord, noSessionRunning: Bool) {
         Haptics.success()
-        if Celebrations.recordsEnabled, let banner = Celebrations.record(for: newSet, in: data, unit: unit) {
+        let record = Celebrations.recordsEnabled ? Celebrations.record(for: newSet, in: data, unit: unit) : nil
+        Sounds.play(record == nil ? .saved : .record)
+        if let banner = record {
             recordTask?.cancel()
             recordBanner = banner
             recordTask = Task { [weak self] in
@@ -194,6 +207,7 @@ final class AppModel {
             }
         }
         if let days = Celebrations.streakDays(in: data, now: Dates.now()) {
+            Sounds.play(.streak, after: record == nil ? 0.35 : 0.8)
             streakTask?.cancel()
             streakBanner = StreakBanner(days: days)
             streakTask = Task { [weak self] in

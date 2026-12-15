@@ -378,7 +378,8 @@ private struct RecoverySheet: View {
                             }
                         } label: {
                             HStack {
-                                Text("\(days) \(days == 1 ? "day" : "days")").foregroundStyle(.primary)
+                                // Plain white like the original's rows (.primary inside the button showed gray).
+                                Text("\(days) \(days == 1 ? "day" : "days")").foregroundStyle(Color.inkText)
                                 Spacer()
                                 if days == (app.preferences.recoveryDays ?? 3) { Image(systemName: "checkmark") }
                             }
@@ -543,21 +544,20 @@ struct MuscleIcon: View {
         return out
     }()
 
-    /// One scale for every icon (the largest muscle fills 22 pt), so small muscles look small, as in the original.
-    private static let reference: CGFloat = cache.values.map { max($0.boundingRect.width, $0.boundingRect.height) }.max() ?? 1
-
     var body: some View {
         Canvas { context, size in
             guard let path = Self.cache[id] else { return }
             let box = path.boundingRect
             guard box.width > 0, box.height > 0 else { return }
-            let scale = min(size.width, size.height) / Self.reference
+            // Each muscle fills its own 19 x 22 pt box with 8% padding (PWA MuscleGlyph, matched to the original).
+            let pad = max(box.width, box.height) * 0.08
+            let scale = min(size.width / (box.width + 2 * pad), size.height / (box.height + 2 * pad))
             let transform = CGAffineTransform(translationX: -box.midX, y: -box.midY)
                 .concatenating(CGAffineTransform(scaleX: scale, y: scale))
                 .concatenating(CGAffineTransform(translationX: size.width / 2, y: size.height / 2))
             context.fill(path.applying(transform), with: .color(Color.inkText))
         }
-        .frame(width: 22, height: 22)
+        .frame(width: 19, height: 22)
         .accessibilityHidden(true)
     }
 }
@@ -578,11 +578,11 @@ struct ExerciseMusclesPage: View {
             let current = exercise.muscleIds ?? []
             let rows = ordered(Anatomy.allMuscles(app.data.customMuscles))
             List {
-                Section("Muscles") {
+                Section {
                     ForEach(rows, id: \.id) { m in
                         let on = current.contains(m.id)
                         Button { toggle(m.id, current: current) } label: {
-                            HStack(spacing: 12) {
+                            HStack(spacing: 14) {
                                 ZStack {
                                     Circle().fill(on ? Theme.green : Color.ink(0.12))
                                     Image(systemName: on ? "checkmark" : "plus")
@@ -594,15 +594,18 @@ struct ExerciseMusclesPage: View {
                                 Text(m.name).font(.system(size: 17)).foregroundStyle(Color.inkText)
                                 Spacer(minLength: 0)
                             }
-                            .frame(height: 54)
+                            .frame(minHeight: 44)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .disabled(busy)
-                        // Separator starts at the muscle name: 22 + 12 + 22 + 12 points.
-                        .alignmentGuide(.listRowSeparatorLeading) { _ in 68 }
+                        // Separator starts at the muscle name: 22 + 14 + 19 + 14 points.
+                        .alignmentGuide(.listRowSeparatorLeading) { _ in 69 }
                         .accessibilityAddTraits(on ? .isSelected : [])
                     }
+                } header: {
+                    // PWA/original: small gray "MUSCLES" caption above the card.
+                    Text("MUSCLES").font(.system(size: 12)).foregroundStyle(Theme.secondary)
                 }
                 Section {
                     Button { newId = IDs.make(); newName = ""; adding = true } label: {
@@ -619,7 +622,7 @@ struct ExerciseMusclesPage: View {
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .principal) { Text(exercise.name).font(.system(size: 15)).foregroundStyle(Color.inkText) }
+                ToolbarItem(placement: .principal) { Text(exercise.name).font(.system(size: 12)).foregroundStyle(Color.inkText) }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { dismiss() } label: { Image(systemName: "checkmark") }
                         .buttonStyle(.glassProminent).tint(Theme.green).accessibilityLabel("Done")
