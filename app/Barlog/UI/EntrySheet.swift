@@ -10,6 +10,8 @@ import UIKit
 /// - a downward drag on the sheet first hides the keyboard; the next drag (or a tap outside) closes it.
 struct EntrySheet: View {
     let request: EntryRequest
+    /// Runs after a successful save, just before the sheet closes.
+    var onSaved: (() -> Void)? = nil
 
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
@@ -375,6 +377,7 @@ struct EntrySheet: View {
                 if isNew { app.celebrate(newSet: saved, noSessionRunning: noSession) } else { Haptics.success() }
                 saving = false
                 app.show("Set saved")
+                onSaved?()
                 dismiss()
             } catch {
                 errorText = error.localizedDescription

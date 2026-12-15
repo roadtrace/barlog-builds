@@ -15,6 +15,8 @@ struct EntryRequest: Identifiable, Hashable {
     let exerciseId: String
     let workoutId: String?
     var repeatId: String? = nil
+    /// After a save, open the exercise's page (set when recording from a workout plan's list).
+    var openAfterSave = false
 }
 
 enum CreationKind: Identifiable, Hashable {
@@ -33,6 +35,7 @@ struct SetsTab: View {
     @State private var path: [SetsRoute] = []
     @State private var entry: EntryRequest?
     @State private var creating: CreationKind?
+    @State private var openAfterEntry: SetsRoute?
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -50,14 +53,24 @@ struct SetsTab: View {
                     }
                 }
         }
-        .sheet(item: $entry) { request in
-            EntrySheet(request: request)
+        .sheet(item: $entry, onDismiss: {
+            // Push only after the sheet has closed: a push during the close animation can be lost.
+            if let route = openAfterEntry { path.append(route) }
+            openAfterEntry = nil
+        }) { request in
+            EntrySheet(request: request) {
+                // Recording from a workout plan's list opens that exercise's page above the plan.
+                guard request.openAfterSave else { return }
+                openAfterEntry = .history(exerciseId: request.exerciseId, workoutId: request.workoutId)
+            }
         }
         // Runs on first appear too, so a request made before this tab was built still opens.
         .task(id: app.openExercise) {
             guard let request = app.openExercise else { return }
             entry = nil
-            path = [.history(exerciseId: request.exerciseId, workoutId: request.workoutId)]
+            // Back from the exercise returns to its workout plan, not to My Workouts.
+            let exercisePage = SetsRoute.history(exerciseId: request.exerciseId, workoutId: request.workoutId)
+            path = request.workoutId.map { [SetsRoute.workout($0), exercisePage] } ?? [exercisePage]
             app.openExercise = nil
         }
         .sheet(item: $creating) { kind in
@@ -309,7 +322,7 @@ struct ExerciseListView: View {
                         }
                         .swipeActions(edge: .leading, allowsFullSwipe: true) {
                             // Original: green "Record" button with text only.
-                            Button { Haptics.selection(); entry = EntryRequest(exerciseId: exercise.id, workoutId: workoutId) } label: {
+                            Button { Haptics.selection(); entry = EntryRequest(exerciseId: exercise.id, workoutId: workoutId, openAfterSave: workoutId != nil) } label: {
                                 Text("Record")
                             }
                             .tint(Theme.green)
