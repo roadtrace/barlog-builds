@@ -75,7 +75,7 @@ struct WorkoutInfoSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: { Image(systemName: "xmark") }.disabled(busy).accessibilityLabel("Cancel")
+                    Button { dismiss() } label: { Image(systemName: "xmark") }.disabled(busy).accessibilityLabel("Cancel").tint(.primary)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button { save() } label: { Image(systemName: "checkmark") }
@@ -148,8 +148,8 @@ struct WorkoutNotesSheet: View {
             .navigationTitle("Notes")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(busy) }
-                ToolbarItem(placement: .confirmationAction) { Button(busy ? "Saving…" : "Save") { save() }.disabled(busy) }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(busy).tint(.primary) }
+                ToolbarItem(placement: .confirmationAction) { Button(busy ? "Saving…" : "Save") { save() }.disabled(busy).tint(.primary) }
             }
             .onAppear {
                 guard workout == nil, let w = app.data.workout(workoutId) else { return }
@@ -196,8 +196,8 @@ struct ExerciseReorderSheet: View {
             .navigationTitle("Reorder")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(busy) }
-                ToolbarItem(placement: .confirmationAction) { Button("Save") { save() }.disabled(busy) }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(busy).tint(.primary) }
+                ToolbarItem(placement: .confirmationAction) { Button("Save") { save() }.disabled(busy).tint(.primary) }
             }
             .onAppear {
                 guard expected == nil else { return }
@@ -262,7 +262,7 @@ struct OrganizeSheet: View {
             .buttonStyle(.borderless)
             .navigationTitle("Manage")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.disabled(busy) } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.disabled(busy).tint(.primary) } }
             .sheet(isPresented: $showReorder) { ExerciseReorderSheet(workoutId: workoutId) }
         }
     }
@@ -355,7 +355,7 @@ struct CatalogDetailSheet: View {
             }
             .navigationTitle("Exercise Info")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.disabled(busy) } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.disabled(busy).tint(.primary) } }
         }
     }
 }
@@ -439,12 +439,12 @@ struct ExerciseOptionSheet: View {
                         }
                         ToolbarItem(placement: .cancellationAction) {
                             Button { dismiss() } label: { Image(systemName: "xmark") }
-                                .disabled(busy).accessibilityLabel(option == .about ? "Done" : "Cancel")
+                                .disabled(busy).accessibilityLabel(option == .about ? "Done" : "Cancel").tint(.primary)
                         }
                         if option == .about {
                             ToolbarItem(placement: .confirmationAction) {
                                 Button { showSearch = true } label: { Image(systemName: "safari") }
-                                    .accessibilityLabel("Search")
+                                    .accessibilityLabel("Search").tint(.primary)
                             }
                         }
                         if option != .about {
@@ -869,8 +869,8 @@ struct RestDefaultSheet: View {
             .navigationTitle("Default Interset Rest")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(busy) }
-                ToolbarItem(placement: .confirmationAction) { Button("Save") { save() }.disabled(busy) }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(busy).tint(.primary) }
+                ToolbarItem(placement: .confirmationAction) { Button("Save") { save() }.disabled(busy).tint(.primary) }
             }
             .onAppear {
                 guard !prepared else { return }

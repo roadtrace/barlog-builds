@@ -391,7 +391,7 @@ private struct RecoverySheet: View {
             }
             .navigationTitle("Body Settings")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(busy) } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(busy).tint(.primary) } }
         }
         .presentationDetents([.medium])
     }
@@ -509,7 +509,7 @@ struct UnassignedView: View {
             .navigationDestination(for: String.self) { ExerciseMusclesPage(exerciseId: $0) }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Cancel")
+                    Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Cancel").tint(.primary)
                 }
             }
         }
@@ -712,8 +712,8 @@ struct BodyAssignmentSheet: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(busy) }
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { save() }.disabled(busy || initial == nil) }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(busy).tint(.primary) }
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { save() }.disabled(busy || initial == nil).tint(.primary) }
             }
             .onAppear {
                 guard initial == nil else { return }
@@ -891,8 +891,8 @@ private struct WeightEntrySheet: View {
             .navigationTitle(entry == nil ? "Weight" : "Edit Weight")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(busy) }
-                ToolbarItem(placement: .confirmationAction) { Button("Save") { save(unit) }.disabled(busy || !Anatomy.isBodyWeight(value)) }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(busy).tint(.primary) }
+                ToolbarItem(placement: .confirmationAction) { Button("Save") { save(unit) }.disabled(busy || !Anatomy.isBodyWeight(value)).tint(.primary) }
             }
             .onAppear {
                 guard !prepared else { return }
@@ -961,8 +961,8 @@ private struct WeightGoalSheet: View {
             .navigationTitle("Weight Goal")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(busy) }
-                ToolbarItem(placement: .confirmationAction) { Button("Save") { save(remove: false) }.disabled(busy || !valid) }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(busy).tint(.primary) }
+                ToolbarItem(placement: .confirmationAction) { Button("Save") { save(remove: false) }.disabled(busy || !valid).tint(.primary) }
             }
             .onAppear {
                 guard !prepared else { return }

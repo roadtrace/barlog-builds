@@ -459,9 +459,9 @@ private struct SetEditor: View {
                         .accessibilityLabel("Repetitions")
                     Text("Repetitions").foregroundStyle(.secondary)
                     Spacer()
-                    Button { stepReps(-1) } label: { Image(systemName: "minus") }.buttonStyle(.bordered)
+                    Button { stepReps(-1) } label: { Image(systemName: "minus") }.buttonStyle(.bordered).tint(.primary)
                         .accessibilityLabel("Decrease repetitions")
-                    Button { stepReps(1) } label: { Image(systemName: "plus") }.buttonStyle(.bordered)
+                    Button { stepReps(1) } label: { Image(systemName: "plus") }.buttonStyle(.bordered).tint(.primary)
                         .accessibilityLabel("Increase repetitions")
                 }
                 HStack {
@@ -473,8 +473,8 @@ private struct SetEditor: View {
                     Button("Weight (\(unit.rawValue))") { switchUnit() }.buttonStyle(.borderless)
                         .accessibilityLabel("Switch weight unit")
                     Spacer()
-                    Button("−\(Units.numberString(unit == .kg ? 1 : 2.5))") { stepWeight(unit == .kg ? -1 : -2.5) }.buttonStyle(.bordered)
-                    Button("+\(Units.numberString(unit == .kg ? 5 : 10))") { stepWeight(unit == .kg ? 5 : 10) }.buttonStyle(.bordered)
+                    Button("−\(Units.numberString(unit == .kg ? 1 : 2.5))") { stepWeight(unit == .kg ? -1 : -2.5) }.buttonStyle(.bordered).tint(.primary)
+                    Button("+\(Units.numberString(unit == .kg ? 5 : 10))") { stepWeight(unit == .kg ? 5 : 10) }.buttonStyle(.bordered).tint(.primary)
                 }
             }
             Section("Notes") {
@@ -533,7 +533,7 @@ private struct SetEditor: View {
         .navigationTitle("Edit Set")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .confirmationAction) { Button("Save") { commit(remove: false) }.disabled(busy) }
+            ToolbarItem(placement: .confirmationAction) { Button("Save") { commit(remove: false) }.disabled(busy).tint(.primary) }
         }
         .onAppear(perform: prepare)
     }

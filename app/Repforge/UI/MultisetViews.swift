@@ -233,7 +233,7 @@ struct MultisetSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Close")
+                    Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Close").tint(.primary)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button { showAdd = true } label: { Image(systemName: "plus") }
@@ -306,7 +306,7 @@ private struct AddMultisetSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Cancel")
+                    Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Cancel").tint(.primary)
                 }
             }
             .navigationDestination(for: AddRoute.self) { route in
@@ -424,7 +424,7 @@ private struct SupersetPicker: View {
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Next") { onNext(selected) }
-                    .disabled(selected.count < 2)
+                    .disabled(selected.count < 2).tint(.primary)
             }
         }
     }
@@ -503,7 +503,7 @@ private struct DropsetPicker: View {
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Next") { if let selected { onNext(selected, count) } }
-                    .disabled(selected == nil)
+                    .disabled(selected == nil).tint(.primary)
             }
         }
     }
@@ -562,7 +562,7 @@ private struct AddExerciseSheet: View {
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Close")
+                    Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Close").tint(.primary)
                 }
             }
         }
@@ -632,11 +632,11 @@ private struct MultisetEditor: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: { Image(systemName: "xmark") }.disabled(busy).accessibilityLabel("Cancel")
+                    Button { dismiss() } label: { Image(systemName: "xmark") }.disabled(busy).accessibilityLabel("Cancel").tint(.primary)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button { showSettings = true } label: { Image(systemName: "gearshape") }
-                        .disabled(busy).accessibilityLabel("Edit Multiset")
+                        .disabled(busy).accessibilityLabel("Edit Multiset").tint(.primary)
                 }
             }
             .safeAreaInset(edge: .bottom) { recordBar }
@@ -982,7 +982,7 @@ private struct MultisetSettings: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Cancel")
+                    Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Cancel").tint(.primary)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button { onSave(draft); dismiss() } label: { Image(systemName: "checkmark") }

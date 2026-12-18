@@ -245,6 +245,7 @@ struct RestDial: View {
             }
             .buttonStyle(.bordered)
             .buttonBorderShape(.capsule)
+            .tint(.primary)
             .accessibilityLabel(down == 15 ? "15 seconds shorter" : "1 seconds shorter")
             Spacer()
             Text(seconds > 300 ? "Past 5:00 \u{00B7} 15 s steps" : "Drag the ring")
@@ -255,6 +256,7 @@ struct RestDial: View {
             }
             .buttonStyle(.bordered)
             .buttonBorderShape(.capsule)
+            .tint(.primary)
             .accessibilityLabel(up == 15 ? "15 seconds longer" : "1 seconds longer")
         }
     }

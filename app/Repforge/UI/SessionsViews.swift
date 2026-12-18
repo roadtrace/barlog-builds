@@ -543,7 +543,7 @@ struct SessionEditor: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button(sessionId == nil ? "Save" : "Update") { save() }.disabled(busy || (sessionId != nil && original == nil))
+                Button(sessionId == nil ? "Save" : "Update") { save() }.disabled(busy || (sessionId != nil && original == nil)).tint(.primary)
             }
         }
         .sheet(isPresented: $picker) { ActivityPicker(selected: activity) { activity = $0 } }

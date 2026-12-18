@@ -643,10 +643,10 @@ struct CreationSheet: View {
             .navigationTitle(isWorkout ? "New Workout" : "New Exercise")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(busy) }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(busy).tint(.primary) }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(busy ? "Saving…" : "Create") { save() }
-                        .disabled(busy || name.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .disabled(busy || name.trimmingCharacters(in: .whitespaces).isEmpty).tint(.primary)
                 }
             }
             .onAppear {

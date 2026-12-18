@@ -415,7 +415,7 @@ struct SetDateSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Cancel")
+                    Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Cancel").tint(.primary)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button { save(value); dismiss() } label: { Image(systemName: "checkmark") }
@@ -463,10 +463,10 @@ private struct WeightStepRow: View {
     var body: some View {
         HStack(spacing: 0) {
             Button { onStep(-step) } label: { Image(systemName: "minus").frame(width: 20, height: 24).padding(.horizontal, 7).padding(.vertical, 4).contentShape(Rectangle()).padding(.horizontal, -7).padding(.vertical, -4) }
-                .accessibilityLabel("Remove")
+                .accessibilityLabel("Remove").tint(.primary)
             Text(Units.numberString(step)).font(.caption).foregroundStyle(.secondary).frame(minWidth: 17)
             Button { onStep(step) } label: { Image(systemName: "plus").frame(width: 20, height: 24).padding(.horizontal, 7).padding(.vertical, 4).contentShape(Rectangle()).padding(.horizontal, -7).padding(.vertical, -4) }
-                .accessibilityLabel("Add")
+                .accessibilityLabel("Add").tint(.primary)
         }
         .buttonStyle(.plain)
         .font(.body.weight(.light))
