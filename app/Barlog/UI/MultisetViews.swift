@@ -158,10 +158,33 @@ struct MultisetSheet: View {
         return "Build a superset, dropset, or multiset and log every set together."
     }
 
+    private struct MSGroup: Identifiable {
+        var id: String
+        var items: [MultisetTemplate]
+    }
+
+    /// With an exercise: "Only Includes <name>" and "Related Multisets". Without: one "All Multisets" group.
+    private var groups: [MSGroup] {
+        guard let id = exerciseId else {
+            return shown.isEmpty ? [] : [MSGroup(id: "All Multisets", items: shown)]
+        }
+        let name = app.data.exercise(id)?.name ?? "Exercise"
+        let only = shown.filter { t in t.steps.allSatisfy { $0.exerciseId == id } }
+        let related = shown.filter { t in t.steps.contains { $0.exerciseId != id } }
+        var result: [MSGroup] = []
+        if !only.isEmpty { result.append(MSGroup(id: "Only Includes \(name)", items: only)) }
+        if !related.isEmpty { result.append(MSGroup(id: "Related Multisets", items: related)) }
+        return result
+    }
+
     private func rowTitle(_ t: MultisetTemplate) -> String {
         let trimmed = t.name.trimmingCharacters(in: .whitespaces)
-        if !trimmed.isEmpty { return trimmed }
-        return t.steps.first.flatMap { app.data.exercise($0.exerciseId)?.name } ?? t.kind.title
+        var ids: [String] = []
+        for step in t.steps where !ids.contains(step.exerciseId) { ids.append(step.exerciseId) }
+        let names = ids.map { app.data.exercise($0)?.name ?? "Exercise" }
+        if ids.count >= 2 { return trimmed.isEmpty ? names.joined(separator: " + ") : trimmed }
+        let base = trimmed.isEmpty ? (names.first ?? t.kind.title) : trimmed
+        return "\(base) · \(setsLabel(t.steps.count))"
     }
 
     var body: some View {
@@ -182,23 +205,24 @@ struct MultisetSheet: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     List {
-                        Section {
-                            ForEach(shown) { t in
-                                Button { editing = t } label: {
-                                    HStack(spacing: 12) {
-                                        Image(systemName: t.icon.symbol).foregroundStyle(t.icon.color).frame(width: 28)
-                                        Text("\(rowTitle(t)) · \(setsLabel(t.steps.count))").font(.body)
-                                        Spacer(minLength: 4)
-                                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.tertiary)
+                        ForEach(groups) { group in
+                            Section {
+                                ForEach(group.items) { t in
+                                    Button { editing = t } label: {
+                                        HStack(spacing: 12) {
+                                            Image(systemName: t.icon.symbol).foregroundStyle(t.icon.color).frame(width: 28)
+                                            Text(rowTitle(t)).font(.body)
+                                            Spacer(minLength: 4)
+                                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.tertiary)
+                                        }
+                                        .contentShape(.rect)
                                     }
-                                    .contentShape(.rect)
+                                    .buttonStyle(.plain)
+                                    .listRowBackground(MSStyle.card)
                                 }
-                                .buttonStyle(.plain)
-                                .listRowBackground(MSStyle.card)
+                            } header: {
+                                Text(group.id).textCase(nil).foregroundStyle(Theme.secondary)
                             }
-                        } header: {
-                            Text(exerciseId.flatMap { app.data.exercise($0)?.name }.map { "Only Includes \($0)" } ?? "All Multisets")
-                                .textCase(nil).foregroundStyle(Theme.secondary)
                         }
                     }
                     .scrollContentBackground(.hidden)
@@ -234,7 +258,7 @@ struct MultisetSheet: View {
 
 private enum AddRoute: Hashable {
     case superset
-    case pick(MultisetTemplate.Kind)
+    case dropset
 }
 
 private struct AddMultisetSheet: View {
@@ -246,6 +270,10 @@ private struct AddMultisetSheet: View {
     private let library = MultisetLibrary.shared
     @State private var path: [AddRoute] = []
     @State private var editing: MultisetTemplate?
+    /// The "New Multiset" form (Checkmark and Custom). Nothing is saved until Save.
+    @State private var newDraft: MultisetTemplate?
+    /// Set by the form's Save; opens the editor once the form has closed.
+    @State private var savedFromForm: MultisetTemplate?
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -285,8 +313,10 @@ private struct AddMultisetSheet: View {
                 switch route {
                 case .superset:
                     SupersetPicker { ids in create(.superset, exerciseIds: ids) }
-                case .pick(let kind):
-                    ExerciseChooser(title: "Choose Exercise", showsPlus: false) { id in create(kind, exerciseIds: [id]) }
+                case .dropset:
+                    DropsetPicker(initial: usableCurrentId) { id, count in
+                        create(.dropset, exerciseIds: [id], count: count)
+                    }
                 }
             }
         }
@@ -294,26 +324,53 @@ private struct AddMultisetSheet: View {
         .fullScreenCover(item: $editing, onDismiss: { dismiss() }) { template in
             MultisetEditor(template: template, onFinish: finish)
         }
+        .sheet(item: $newDraft, onDismiss: {
+            // Open the editor after the form has closed.
+            if let saved = savedFromForm {
+                savedFromForm = nil
+                editing = saved
+            }
+        }) { draft in
+            MultisetSettings(draft: draft, isNew: true, onSave: { saved in
+                library.upsert(saved)
+                savedFromForm = saved
+            }, onDelete: {})
+        }
+    }
+
+    private var usableCurrentId: String? {
+        guard let id = currentExerciseId, app.data.isUsable(exerciseId: id) else { return nil }
+        return id
     }
 
     private func choose(_ kind: MultisetTemplate.Kind) {
         Haptics.selection()
         switch kind {
         case .superset: path.append(.superset)
-        case .custom: create(.custom, exerciseIds: [])
-        case .dropset, .checkmark:
-            if let id = currentExerciseId, app.data.isUsable(exerciseId: id) { create(kind, exerciseIds: [id]) }
-            else { path.append(.pick(kind)) }
+        case .dropset: path.append(.dropset)
+        case .checkmark:
+            var t = MultisetTemplate.make(kind: .checkmark)
+            t.betweenSeconds = nil
+            t.afterSeconds = 0
+            t.checkOff = true
+            if let id = usableCurrentId { t.steps = (0..<3).map { _ in app.data.defaultStep(exerciseId: id) } }
+            newDraft = t
+        case .custom:
+            var t = MultisetTemplate.make(kind: .custom)
+            t.betweenSeconds = 30
+            t.afterSeconds = nil
+            t.checkOff = true
+            newDraft = t
         }
     }
 
-    /// Saves the new template, then opens its editor. Dropset and Checkmark start with 3 rows.
-    private func create(_ kind: MultisetTemplate.Kind, exerciseIds: [String]) {
+    /// Saves the new template, then opens its editor. Dropset rows default to 3; Superset has one row per exercise.
+    private func create(_ kind: MultisetTemplate.Kind, exerciseIds: [String], count: Int = 3) {
         var t = MultisetTemplate.make(kind: kind)
         switch kind {
         case .superset: t.steps = exerciseIds.map { app.data.defaultStep(exerciseId: $0) }
         case .dropset, .checkmark:
-            if let id = exerciseIds.first { t.steps = (0..<3).map { _ in app.data.defaultStep(exerciseId: id) } }
+            if let id = exerciseIds.first { t.steps = (0..<count).map { _ in app.data.defaultStep(exerciseId: id) } }
         case .custom: break
         }
         library.upsert(t)
@@ -344,9 +401,9 @@ private struct SupersetPicker: View {
                 ForEach(exercises, id: \.id) { exercise in
                     Button { toggle(exercise.id) } label: {
                         HStack(spacing: 12) {
-                            badge(selected.firstIndex(of: exercise.id))
                             Text(exercise.name).font(.body)
-                            Spacer(minLength: 0)
+                            Spacer(minLength: 4)
+                            badge(selected.firstIndex(of: exercise.id))
                         }
                         .contentShape(.rect)
                     }
@@ -367,7 +424,6 @@ private struct SupersetPicker: View {
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Next") { onNext(selected) }
-                    .buttonStyle(.glassProminent).tint(Theme.green)
                     .disabled(selected.count < 2)
             }
         }
@@ -376,15 +432,80 @@ private struct SupersetPicker: View {
     @ViewBuilder private func badge(_ index: Int?) -> some View {
         if let index {
             Text("\(index + 1)").font(.footnote.weight(.bold)).foregroundStyle(.white)
-                .frame(width: 26, height: 26).background(Theme.green, in: .circle)
+                .frame(width: 24, height: 24).background(Theme.green, in: .circle)
         } else {
-            Circle().strokeBorder(Theme.tertiary, lineWidth: 1.5).frame(width: 26, height: 26)
+            Circle().strokeBorder(Theme.tertiary, lineWidth: 1.5).frame(width: 22, height: 22)
         }
     }
 
     private func toggle(_ id: String) {
         Haptics.selection()
         if let i = selected.firstIndex(of: id) { selected.remove(at: i) } else { selected.append(id) }
+    }
+}
+
+/// Dropset: a number of sets, then one exercise.
+private struct DropsetPicker: View {
+    let onNext: (String, Int) -> Void
+
+    @Environment(AppModel.self) private var app
+    @State private var search = ""
+    @State private var selected: String?
+    @State private var count = 3
+
+    init(initial: String?, onNext: @escaping (String, Int) -> Void) {
+        _selected = State(initialValue: initial)
+        self.onNext = onNext
+    }
+
+    private var exercises: [ExerciseRecord] {
+        let q = search.trimmingCharacters(in: .whitespaces)
+        return app.data.activeExercises
+            .filter { q.isEmpty || $0.name.localizedCaseInsensitiveContains(q) }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    var body: some View {
+        List {
+            Section {
+                Stepper("\(count) Sets", value: $count, in: 1...20)
+                    .listRowBackground(MSStyle.card)
+            }
+            Section {
+                ForEach(exercises, id: \.id) { exercise in
+                    Button { Haptics.selection(); selected = exercise.id } label: {
+                        HStack(spacing: 12) {
+                            Text(exercise.name).font(.body)
+                            Spacer(minLength: 4)
+                            if selected == exercise.id {
+                                Image(systemName: "checkmark").font(.footnote.weight(.bold)).foregroundStyle(.white)
+                                    .frame(width: 24, height: 24).background(Theme.green, in: .circle)
+                            } else {
+                                Circle().strokeBorder(Theme.tertiary, lineWidth: 1.5).frame(width: 22, height: 22)
+                            }
+                        }
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .listRowBackground(MSStyle.card)
+                    .accessibilityLabel(exercise.name)
+                    .accessibilityValue(selected == exercise.id ? "Selected" : "Not selected")
+                }
+            } header: {
+                Text("Select an exercise").textCase(nil).foregroundStyle(Theme.secondary)
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(MSStyle.background)
+        .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search exercises")
+        .navigationTitle("Dropset")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Next") { if let selected { onNext(selected, count) } }
+                    .disabled(selected == nil)
+            }
+        }
     }
 }
 
@@ -545,9 +666,9 @@ private struct MultisetEditor: View {
                 Spacer(minLength: 8)
                 Menu {
                     Button("Add Set", systemImage: "plus") { t.steps.append(app.data.defaultStep(exerciseId: block.id)) }
-                    Button("Remove Set", systemImage: "minus", role: .destructive) { removeLastSet(of: block) }
                     Divider()
-                    Button("Add Exercise", systemImage: "plus.circle") { showAddExercise = true }
+                    Button("Add Exercise", systemImage: "rectangle.badge.plus") { showAddExercise = true }
+                    Button("Remove Exercise", systemImage: "rectangle.badge.minus", role: .destructive) { removeExercise(block) }
                 } label: {
                     Image(systemName: "ellipsis").font(.title3).frame(width: 36, height: 28).contentShape(.rect)
                 }
@@ -602,10 +723,11 @@ private struct MultisetEditor: View {
                 set: { v in if let i = t.steps.firstIndex(where: { $0.id == id }) { t.steps[i].weight = v } })
     }
 
-    private func removeLastSet(of block: Block) {
-        guard let id = block.stepIds.last else { return }
-        t.steps.removeAll { $0.id == id }
-        done.remove(id)
+    /// Removes every row of this exercise (blocks group all rows of one exercise).
+    private func removeExercise(_ block: Block) {
+        let ids = Set(block.stepIds)
+        t.steps.removeAll { ids.contains($0.id) }
+        done.subtract(ids)
     }
 
     // MARK: Record bar
@@ -720,6 +842,8 @@ private struct MultisetEditor: View {
 private struct MultisetSettings: View {
     let onSave: (MultisetTemplate) -> Void
     let onDelete: () -> Void
+    /// A new multiset: title "New Multiset", no Delete, and Save needs at least one step.
+    let isNew: Bool
 
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
@@ -728,8 +852,9 @@ private struct MultisetSettings: View {
     @State private var showAddExercise = false
     @State private var confirmDelete = false
 
-    init(draft: MultisetTemplate, onSave: @escaping (MultisetTemplate) -> Void, onDelete: @escaping () -> Void) {
+    init(draft: MultisetTemplate, isNew: Bool = false, onSave: @escaping (MultisetTemplate) -> Void, onDelete: @escaping () -> Void) {
         _draft = State(initialValue: draft)
+        self.isNew = isNew
         self.onSave = onSave
         self.onDelete = onDelete
     }
@@ -770,11 +895,14 @@ private struct MultisetSettings: View {
 
                 Section {
                     NavigationLink {
-                        MultisetRestPicker(title: "Between sets", value: $draft.betweenSeconds)
+                        MultisetRestPicker(title: "Between sets", value: $draft.betweenSeconds,
+                                           presets: MultisetRestPicker.betweenPresets, noneNote: nil)
                     } label: { valueRow("Between sets", restLabel(draft.betweenSeconds)) }
                     .listRowBackground(MSStyle.card)
                     NavigationLink {
-                        MultisetRestPicker(title: "After the Multiset", value: $draft.afterSeconds)
+                        MultisetRestPicker(title: "After the Multiset", value: $draft.afterSeconds,
+                                           presets: MultisetRestPicker.afterPresets,
+                                           noneNote: "Default uses your app default rest time.")
                     } label: { valueRow("After the Multiset", restLabel(draft.afterSeconds)) }
                     .listRowBackground(MSStyle.card)
                 } header: {
@@ -812,21 +940,24 @@ private struct MultisetSettings: View {
                     Text("Icon").textCase(nil).foregroundStyle(Theme.secondary)
                 }
 
-                Section {
-                    Button(role: .destructive) { confirmDelete = true } label: { Label("Delete Multiset", systemImage: "trash") }
-                        // Anchored to the button: on iOS 26 the dialog opens beside it, as in the original.
-                        .confirmationDialog("Delete this multiset?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                            Button("Delete Multiset", role: .destructive) { onDelete() }
-                        } message: {
-                            Text("The sets you already recorded stay in your history.")
-                        }
-                        .listRowBackground(MSStyle.card)
+                if !isNew {
+                    Section {
+                        Button(role: .destructive) { confirmDelete = true } label: { Label("Delete Multiset", systemImage: "trash") }
+                            // Anchored to the button: on iOS 26 the dialog opens beside it, as in the original.
+                            .confirmationDialog("Delete Multiset?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                                Button("Cancel", role: .cancel) {}
+                                Button("Delete", role: .destructive) { onDelete() }
+                            } message: {
+                                Text("This permanently deletes the multiset.")
+                            }
+                            .listRowBackground(MSStyle.card)
+                    }
                 }
             }
             .environment(\.editMode, $editMode)
             .scrollContentBackground(.hidden)
             .background(MSStyle.background)
-            .navigationTitle("Edit Multiset")
+            .navigationTitle(isNew ? "New Multiset" : "Edit Multiset")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -835,6 +966,7 @@ private struct MultisetSettings: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button { onSave(draft); dismiss() } label: { Image(systemName: "checkmark") }
                         .buttonStyle(.glassProminent).tint(Theme.green).accessibilityLabel("Save")
+                        .disabled(isNew && draft.steps.isEmpty)
                 }
             }
             .sheet(isPresented: $showAddExercise) {
@@ -858,15 +990,19 @@ private struct MultisetSettings: View {
 private struct MultisetRestPicker: View {
     let title: String
     @Binding var value: Int?
+    let presets: [Int]
+    /// Shown under the Default / None rows when set.
+    let noneNote: String?
 
-    private static let presets = [5, 10, 15, 30, 60, 120, 180, 240, 300]
+    static let betweenPresets = [5, 10, 15, 30, 60, 120, 180, 240, 300]
+    static let afterPresets = [30, 60, 120, 180, 240, 300]
     @State private var askCustom = false
     @State private var customText = ""
     @State private var customError: String?
 
     private var customSelected: Bool {
         guard let value, value > 0 else { return false }
-        return !Self.presets.contains(value)
+        return !presets.contains(value)
     }
 
     var body: some View {
@@ -874,6 +1010,8 @@ private struct MultisetRestPicker: View {
             Section {
                 choice("Default", nil)
                 choice("None", 0)
+            } footer: {
+                if let noneNote { Text(noneNote) }
             }
             Section {
                 Button {
@@ -896,7 +1034,7 @@ private struct MultisetRestPicker: View {
                 ErrorText(text: customError)
             }
             Section {
-                ForEach(Self.presets, id: \.self) { seconds in choice(Format.rest(seconds), seconds) }
+                ForEach(presets, id: \.self) { seconds in choice(Format.rest(seconds), seconds) }
             }
         }
         .listRowBackground(MSStyle.card)

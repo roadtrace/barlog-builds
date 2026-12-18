@@ -421,27 +421,25 @@ struct ExerciseOptionSheet: View {
         } else {
             NavigationStack {
                 Form { content }
-                    .navigationTitle(title)
-                    .navigationBarTitleDisplayMode(.inline)
+                    .navigationTitle(option == .about ? (app.data.exercise(exerciseId)?.name ?? title) : title)
+                    .navigationBarTitleDisplayMode(option == .edit ? .large : .inline)
                     .toolbar {
                         // Original: title with the exercise name below, round X and a green check.
-                        ToolbarItem(placement: .principal) {
-                            VStack(spacing: 1) {
-                                Text(title).font(.headline)
-                                if let name = app.data.exercise(exerciseId)?.name {
-                                    Text(name).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                        if option == .rest || option == .properties {
+                            ToolbarItem(placement: .principal) {
+                                VStack(spacing: 1) {
+                                    Text(title).font(.headline)
+                                    if let name = app.data.exercise(exerciseId)?.name {
+                                        Text(name).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                                    }
                                 }
                             }
                         }
-                        if option == .about {
-                            ToolbarItem(placement: .confirmationAction) {
-                                Button { dismiss() } label: { Image(systemName: "checkmark") }
-                                    .buttonStyle(.glassProminent).tint(Theme.green).accessibilityLabel("Done")
-                            }
-                        } else {
-                            ToolbarItem(placement: .cancellationAction) {
-                                Button { dismiss() } label: { Image(systemName: "xmark") }.disabled(busy).accessibilityLabel("Cancel")
-                            }
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button { dismiss() } label: { Image(systemName: "xmark") }
+                                .disabled(busy).accessibilityLabel(option == .about ? "Done" : "Cancel")
+                        }
+                        if option != .about {
                             ToolbarItem(placement: .confirmationAction) {
                                 Button { save() } label: { Image(systemName: "checkmark") }
                                     .buttonStyle(.glassProminent).tint(Theme.green)
@@ -454,14 +452,15 @@ struct ExerciseOptionSheet: View {
             }
             .interactiveDismissDisabled(busy)
             // Original: Properties is a half-height sheet.
-            .presentationDetents(option == .properties ? Set<PresentationDetent>([.medium, .large]) : [.large])
+            .presentationDetents((option == .properties || option == .about) ? Set<PresentationDetent>([.medium, .large]) : [.large])
+            .presentationDragIndicator(option == .about ? .visible : .automatic)
         }
     }
 
     private var title: String {
         switch option {
         case .edit: "Edit Exercise"
-        case .rest: "Interset Rest"
+        case .rest: "Rest Timer"
         case .properties: "Properties"
         case .muscles: "Muscles"
         case .about: "About Exercise"
@@ -497,24 +496,62 @@ struct ExerciseOptionSheet: View {
                 }
             }
         case .rest:
+            let exerciseName = app.data.exercise(exerciseId)?.name ?? "This exercise"
             Section {
-                Picker("Rest", selection: $rest) {
-                    Text("Default · \(Format.rest(defaultRest))").tag("default")
-                    Text("Custom").tag("custom")
-                    Text("Off").tag("off")
-                }
-                .pickerStyle(.inline)
-                .labelsHidden()
-                if rest == "custom" {
-                    Stepper("Seconds: \(seconds)", value: $seconds, in: 1...3600, step: 5).accessibilityLabel("Exercise rest seconds")
-                }
-            } header: { Text("Exercise Specific Preference") }
-            Section {
-                Button { showDefaultRest = true } label: {
-                    VStack(alignment: .leading) {
-                        Text("Recommended Interset Rest").foregroundStyle(.primary)
-                        Text("Find the ideal rest duration for your exercises").font(.footnote).foregroundStyle(.secondary)
+                // Two separate buttons in one row, so the ⓘ tap does not also select Default.
+                HStack(spacing: 8) {
+                    Button { Haptics.selection(); rest = "default" } label: {
+                        HStack(spacing: 8) {
+                            checkMark(rest == "default")
+                            Text("Default").foregroundStyle(.primary)
+                            Spacer()
+                            Text(clock(defaultRest)).foregroundStyle(.secondary)
+                        }
+                        .contentShape(.rect)
                     }
+                    .buttonStyle(.borderless)
+                    Button { showDefaultRest = true } label: {
+                        Image(systemName: "info.circle").foregroundStyle(Theme.green)
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("Change your default rest")
+                }
+            } footer: {
+                if rest == "default" { Text("\(exerciseName) rests for your default time.") }
+            }
+            Section {
+                Button { Haptics.selection(); rest = "custom" } label: {
+                    HStack(spacing: 8) {
+                        checkMark(rest == "custom")
+                        Text("Custom").foregroundStyle(.primary)
+                        Spacer()
+                        if rest == "custom" { Text(clock(seconds)).foregroundStyle(.secondary) }
+                    }
+                }
+                .buttonStyle(.borderless)
+                Button { Haptics.selection(); rest = "off" } label: {
+                    HStack(spacing: 8) {
+                        checkMark(rest == "off")
+                        Text("Off").foregroundStyle(.primary)
+                        Spacer()
+                    }
+                }
+                .buttonStyle(.borderless)
+            } header: { Text("Exercise Specific Preference") }
+            if rest == "custom" {
+                Section {
+                    HStack {
+                        Button { seconds = max(1, seconds - 1) } label: { Text("\u{2212}1s") }
+                            .buttonStyle(.bordered)
+                            .accessibilityLabel("1 seconds shorter")
+                        Spacer()
+                        Text(clock(seconds)).font(.title2.monospacedDigit())
+                        Spacer()
+                        Button { seconds = min(3600, seconds + 1) } label: { Text("+1s") }
+                            .buttonStyle(.bordered)
+                            .accessibilityLabel("1 seconds longer")
+                    }
+                    .buttonStyle(.borderless)
                 }
             }
         case .properties:
@@ -527,16 +564,74 @@ struct ExerciseOptionSheet: View {
             } footer: {
                 Text("Only the metrics you enable are captured when recording sets, and they shape what's shown in this exercise's history and analytics.")
             }
-        case .about, .muscles:
+        case .muscles:
+            EmptyView()
+        case .about:
             if let e = app.data.exercise(exerciseId) {
-                Section(e.name) {
-                    Text(e.description?.isEmpty == false ? e.description! : "No description added.")
-                    if !e.defaultPrescriptionText.isEmpty { Text(e.defaultPrescriptionText) }
+                if let d = e.description, !d.isEmpty {
+                    Section { Text(d) }
                 }
-                Text("This exercise and its set history are shared across your workouts.").font(.footnote).foregroundStyle(.secondary)
+                Section {
+                    if muscleNames(e).isEmpty {
+                        Text("None").foregroundStyle(.secondary)
+                    } else {
+                        ChipFlow(spacing: 8) {
+                            ForEach(muscleNames(e), id: \.self) { chip($0) }
+                        }
+                    }
+                } header: {
+                    aboutHeader("Muscles")
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+                Section {
+                    ChipFlow(spacing: 8) {
+                        ForEach(trackingNames(e), id: \.self) { chip($0) }
+                    }
+                } header: {
+                    aboutHeader("Tracking")
+                } footer: {
+                    Text("This exercise and its set history are shared across your workouts.")
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
             }
         }
         if let error { ErrorText(text: error) }
+    }
+
+    /// Original Rest Timer shows times as m:ss (1:59).
+    private func clock(_ seconds: Int) -> String {
+        String(format: "%d:%02d", seconds / 60, seconds % 60)
+    }
+
+    private func checkMark(_ on: Bool) -> some View {
+        Image(systemName: "checkmark").foregroundStyle(Theme.green).opacity(on ? 1 : 0)
+            .frame(width: 24, alignment: .leading)
+    }
+
+    private func aboutHeader(_ text: String) -> some View {
+        Text(text).font(.title3.bold()).foregroundStyle(.primary).textCase(nil)
+    }
+
+    private func chip(_ text: String) -> some View {
+        Text(text)
+            .padding(.horizontal, 14).padding(.vertical, 8)
+            .background(Color(.tertiarySystemFill), in: Capsule())
+    }
+
+    private func muscleNames(_ e: ExerciseRecord) -> [String] {
+        let all = Anatomy.allMuscles(app.data.customMuscles)
+        return (e.muscleIds ?? []).compactMap { id in all.first { $0.id == id }?.name }
+    }
+
+    private func trackingNames(_ e: ExerciseRecord) -> [String] {
+        let m = e.trackedMetrics ?? TrackedMetrics(reps: true, weight: true, duration: false)
+        var out: [String] = []
+        if m.weight { out.append("Weight") }
+        if m.reps { out.append("Reps") }
+        if m.duration { out.append("Duration") }
+        return out
     }
 
     /// Original: green icon, white text.
@@ -581,6 +676,38 @@ struct ExerciseOptionSheet: View {
         submit($busy, $error) {
             try await app.run { d, clock in try d.archive(exercise: initial.id, archived: initial.archivedAt == nil, expected: initial, clock) }
             dismiss()
+        }
+    }
+}
+
+/// Simple wrapping layout for chips.
+private struct ChipFlow: Layout {
+    var spacing: CGFloat = 8
+
+    private func arrange(_ maxWidth: CGFloat, _ subviews: Subviews) -> (size: CGSize, points: [CGPoint]) {
+        var points: [CGPoint] = []
+        var x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0, width: CGFloat = 0
+        for sub in subviews {
+            let size = sub.sizeThatFits(.unspecified)
+            if x > 0 && x + size.width > maxWidth {
+                x = 0; y += rowHeight + spacing; rowHeight = 0
+            }
+            points.append(CGPoint(x: x, y: y))
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+            width = max(width, x - spacing)
+        }
+        return (CGSize(width: width, height: y + rowHeight), points)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        arrange(proposal.width ?? .infinity, subviews).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let result = arrange(bounds.width, subviews)
+        for (i, sub) in subviews.enumerated() {
+            sub.place(at: CGPoint(x: bounds.minX + result.points[i].x, y: bounds.minY + result.points[i].y), proposal: .unspecified)
         }
     }
 }
