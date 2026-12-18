@@ -38,10 +38,7 @@ struct RepforgeApp: App {
             }
             .environment(app)
             .preferredColorScheme(app.colorScheme)
-            // Default text buttons, popup buttons and Back arrows are white (black in light mode), as in
-            // the original; deliberate greens set Theme.green themselves. Switches stay green.
-            .tint(Color.primary)
-            .toggleStyle(SwitchToggleStyle(tint: Theme.green))
+            .tint(Theme.green)
             .overlay { if splash { LaunchSplash().transition(.opacity) } }
             .task { await app.start() }
             .task {
