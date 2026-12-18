@@ -1329,7 +1329,10 @@ private struct SafariView: UIViewControllerRepresentable {
     let url: URL
     @Environment(\.dismiss) private var dismiss
 
-    func makeCoordinator() -> Coordinator { Coordinator(onDone: { dismiss() }) }
+    func makeCoordinator() -> Coordinator {
+        let close = dismiss  // DismissAction is Sendable; do not capture self.
+        return Coordinator(onDone: { close() })
+    }
 
     func makeUIViewController(context: Context) -> SFSafariViewController {
         let controller = SFSafariViewController(url: url)
@@ -1339,9 +1342,14 @@ private struct SafariView: UIViewControllerRepresentable {
 
     func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
 
-    @MainActor final class Coordinator: NSObject, SFSafariViewControllerDelegate {
-        let onDone: () -> Void
-        init(onDone: @escaping () -> Void) { self.onDone = onDone }
-        func safariViewControllerDidFinish(_ controller: SFSafariViewController) { onDone() }
+    /// Not main-actor isolated: SFSafariViewControllerDelegate is a nonisolated protocol (Swift 6).
+    /// UIKit calls it on the main thread, so the close action runs there.
+    final class Coordinator: NSObject, SFSafariViewControllerDelegate {
+        let onDone: @MainActor @Sendable () -> Void
+        init(onDone: @escaping @MainActor @Sendable () -> Void) { self.onDone = onDone }
+        func safariViewControllerDidFinish(_ controller: SFSafariViewController) {
+            let done = onDone  // Sendable copy, so self is not sent to the main actor.
+            MainActor.assumeIsolated { done() }
+        }
     }
 }
