@@ -634,8 +634,13 @@ struct RestTimerBar: View {
             }
         }
         .padding(.horizontal, 18)
+        // Tapping the bar (not the X) opens the latest exercise above its workout plan,
+        // as the Live Activity tap does.
+        .contentShape(Rectangle())
+        .onTapGesture { app.openLatestExercise() }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Next Set rest timer")
+        .accessibilityAction(named: "Open latest exercise") { app.openLatestExercise() }
     }
 
     private func cancel() {

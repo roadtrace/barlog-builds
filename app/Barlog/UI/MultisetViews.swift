@@ -151,6 +151,13 @@ struct MultisetSheet: View {
             .sorted { $0.createdAt > $1.createdAt }
     }
 
+    private var emptyText: String {
+        if let name = exerciseId.flatMap({ app.data.exercise($0)?.name }) {
+            return "Build a superset, dropset, or multiset with \(name) and log every set together."
+        }
+        return "Build a superset, dropset, or multiset and log every set together."
+    }
+
     private func rowTitle(_ t: MultisetTemplate) -> String {
         let trimmed = t.name.trimmingCharacters(in: .whitespaces)
         if !trimmed.isEmpty { return trimmed }
@@ -161,11 +168,15 @@ struct MultisetSheet: View {
         NavigationStack {
             Group {
                 if shown.isEmpty {
-                    VStack(spacing: 14) {
-                        Text("No multisets yet").font(.headline)
-                        Text("A multiset logs several sets in one go.").foregroundStyle(Theme.secondary)
+                    // Original empty state: layers icon, "No Multisets", text naming the exercise.
+                    VStack(spacing: 8) {
+                        Image(systemName: "square.3.layers.3d").font(.system(size: 40)).foregroundStyle(Theme.secondary)
+                            .padding(.bottom, 8)
+                        Text("No Multisets").font(.title3.bold())
+                        Text(emptyText).foregroundStyle(Theme.secondary).padding(.horizontal, 24)
                         Button("Add Multiset") { showAdd = true }
-                            .buttonStyle(.glassProminent).tint(Theme.red)
+                            .buttonStyle(.glassProminent).tint(Theme.red).controlSize(.large)
+                            .padding(.top, 24)
                     }
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

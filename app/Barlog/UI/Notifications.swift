@@ -19,7 +19,13 @@ enum Notifier {
     static func sync(_ data: BackupData, now: Int64 = Dates.now()) async {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: ids)
-        guard await center.notificationSettings().authorizationStatus == .authorized else { return }
+        var status = await center.notificationSettings().authorizationStatus
+        // A running session needs the "Are you done with your workout?" alert after 10 minutes
+        // without a set: ask once (iOS shows its prompt only while the answer is not yet given).
+        if status == .notDetermined, data.runningSession != nil {
+            status = (try? await requestPermission()) == true ? .authorized : .denied
+        }
+        guard status == .authorized else { return }
         let prefs = data.preferences
         if let timer = prefs.restTimer, timer.endsAtMs > now {
             let text = restContent(data, timer)

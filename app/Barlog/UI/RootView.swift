@@ -40,9 +40,10 @@ struct RootView: View {
         // Tapping the rest timer Live Activity opens the latest exercise's page.
         .onOpenURL { url in
             guard url.host == "latest-exercise" else { return }
-            tab = .sets
             app.openLatestExercise()
         }
+        // Any request to open an exercise (Live Activity tap, rest timer bar tap) shows the Sets tab.
+        .onChange(of: app.openExercise != nil) { _, open in if open { tab = .sets } }
         .modifier(InactivityCheck())
         .modifier(SystemSync())
         .onChange(of: app.data.runningSession?.id) { old, new in

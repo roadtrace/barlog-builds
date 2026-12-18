@@ -424,17 +424,37 @@ struct ExerciseOptionSheet: View {
                     .navigationTitle(title)
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
+                        // Original: title with the exercise name below, round X and a green check.
+                        ToolbarItem(placement: .principal) {
+                            VStack(spacing: 1) {
+                                Text(title).font(.headline)
+                                if let name = app.data.exercise(exerciseId)?.name {
+                                    Text(name).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                                }
+                            }
+                        }
                         if option == .about {
-                            ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button { dismiss() } label: { Image(systemName: "checkmark") }
+                                    .buttonStyle(.glassProminent).tint(Theme.green).accessibilityLabel("Done")
+                            }
                         } else {
-                            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(busy) }
-                            ToolbarItem(placement: .confirmationAction) { Button("Save") { save() }.disabled(busy || !canSave) }
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button { dismiss() } label: { Image(systemName: "xmark") }.disabled(busy).accessibilityLabel("Cancel")
+                            }
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button { save() } label: { Image(systemName: "checkmark") }
+                                    .buttonStyle(.glassProminent).tint(Theme.green)
+                                    .disabled(busy || !canSave).accessibilityLabel("Save")
+                            }
                         }
                     }
                     .onAppear(perform: prepare)
                     .sheet(isPresented: $showDefaultRest) { RestDefaultSheet() }
             }
             .interactiveDismissDisabled(busy)
+            // Original: Properties is a half-height sheet.
+            .presentationDetents(option == .properties ? Set<PresentationDetent>([.medium, .large]) : [.large])
         }
     }
 
@@ -498,10 +518,14 @@ struct ExerciseOptionSheet: View {
                 }
             }
         case .properties:
-            Section("Tracked Metrics") {
-                Toggle(isOn: $metrics.duration) { Label("Duration", systemImage: "timer") }
-                Toggle(isOn: $metrics.reps) { Label("Repetitions", systemImage: "number") }
-                Toggle(isOn: $metrics.weight) { Label("Weight", systemImage: "scalemass") }
+            Section {
+                Toggle(isOn: $metrics.duration) { metricLabel("Duration", "stopwatch") }
+                Toggle(isOn: $metrics.reps) { metricLabel("Repetitions", "number") }
+                Toggle(isOn: $metrics.weight) { metricLabel("Weight", "scalemass") }
+            } header: {
+                Text("Tracked Metrics")
+            } footer: {
+                Text("Only the metrics you enable are captured when recording sets, and they shape what's shown in this exercise's history and analytics.")
             }
         case .about, .muscles:
             if let e = app.data.exercise(exerciseId) {
@@ -513,6 +537,11 @@ struct ExerciseOptionSheet: View {
             }
         }
         if let error { ErrorText(text: error) }
+    }
+
+    /// Original: green icon, white text.
+    private func metricLabel(_ text: String, _ symbol: String) -> some View {
+        Label { Text(text) } icon: { Image(systemName: symbol).foregroundStyle(Theme.green) }
     }
 
     private func prepare() {
@@ -585,7 +614,16 @@ struct ExerciseMusclesSheet: View {
             }
             .navigationTitle(app.data.exercise(exerciseId)?.name ?? "Muscles")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { save() }.disabled(busy) } }
+            .toolbar {
+                // Original: the exercise name as a small title and a green check, no X.
+                ToolbarItem(placement: .principal) {
+                    Text(app.data.exercise(exerciseId)?.name ?? "Muscles").font(.subheadline).lineLimit(1)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button { save() } label: { Image(systemName: "checkmark") }
+                        .buttonStyle(.glassProminent).tint(Theme.green).disabled(busy).accessibilityLabel("Done")
+                }
+            }
             .alert("Add Custom Muscle", isPresented: $adding) {
                 TextField("Muscle name", text: $newName)
                 Button("Cancel", role: .cancel) {}
@@ -614,9 +652,14 @@ struct ExerciseMusclesSheet: View {
             Haptics.selection()
             if on { selected.remove(id) } else { selected.insert(id) }
         } label: {
-            HStack(spacing: 12) {
-                Image(systemName: on ? "checkmark.circle.fill" : "plus.circle")
-                    .foregroundStyle(on ? Theme.green : Color.secondary)
+            // Original: green disc with a check, or a grey disc with a green plus; then the muscle icon.
+            HStack(spacing: 14) {
+                Image(systemName: on ? "checkmark" : "plus")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(on ? Color.white : Theme.green)
+                    .frame(width: 26, height: 26)
+                    .background(on ? Theme.green : Color(white: 0.24), in: .circle)
+                MuscleIcon(id: id).frame(width: 24)
                 Text(name).foregroundStyle(.primary)
             }
         }
