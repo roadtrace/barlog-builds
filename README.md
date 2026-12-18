@@ -1,6 +1,6 @@
-# Barlog builds
+# Repforge builds
 
-Test builds of Barlog, a workout log, for SideStore.
+Test builds of Repforge, a workout log, for SideStore.
 
 Add this source in SideStore (Sources → +):
 

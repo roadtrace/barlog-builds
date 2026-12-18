@@ -1,11 +1,11 @@
-# XcodeGen spec for the native SwiftUI Barlog app. The .xcodeproj is generated in CI
+# XcodeGen spec for the native SwiftUI Repforge app. The .xcodeproj is generated in CI
 # (and on a Mac with `xcodegen generate --spec native/project.yml`) and is git-ignored.
-# The app uses the neutral bundle ID io.barlog.lab (2026-12-10) so the public SideStore source
+# The app uses the neutral bundle ID io.repforge.lab (2026-12-10) so the public SideStore source
 # (roadtrace/barlog-builds) never names the project. It installs beside the
-# wrapped web app (app.barlog.personal) and cannot read or change its data.
-name: Barlog
+# wrapped web app (app.repforge.personal) and cannot read or change its data.
+name: Repforge
 options:
-  bundleIdPrefix: app.barlog
+  bundleIdPrefix: app.repforge
   deploymentTarget:
     iOS: "26.0"
   createIntermediateGroups: true
@@ -17,30 +17,30 @@ settings:
     IPHONEOS_DEPLOYMENT_TARGET: "26.0"
     TARGETED_DEVICE_FAMILY: "1"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
-    APP_BRAND: Barlog
+    APP_BRAND: Repforge
 targets:
-  Barlog:
+  Repforge:
     type: application
     platform: iOS
     sources:
-      - path: Barlog
+      - path: Repforge
         excludes:
           - Info.plist
       - Shared
     dependencies:
-      - target: BarlogWidget
+      - target: RepforgeWidget
         embed: true
     scheme:
       testTargets:
-        - BarlogTests
-        - BarlogUITests
+        - RepforgeTests
+        - RepforgeUITests
     settings:
       base:
-        PRODUCT_NAME: Barlog
-        PRODUCT_BUNDLE_IDENTIFIER: io.barlog.lab
+        PRODUCT_NAME: Repforge
+        PRODUCT_BUNDLE_IDENTIFIER: io.repforge.lab
         GENERATE_INFOPLIST_FILE: YES
         # Only the URL scheme lives here (Live Activity tap); every other key is generated below.
-        INFOPLIST_FILE: Barlog/Info.plist
+        INFOPLIST_FILE: Repforge/Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: "$(APP_BRAND)"
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
@@ -52,42 +52,42 @@ targets:
         # Same icon as the wrapped web app (ios/App/App/Assets.xcassets), single 1024 px size.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
   # Live Activity (lock screen + Dynamic Island) extension: the session timer and the rest timer.
-  BarlogWidget:
+  RepforgeWidget:
     type: app-extension
     platform: iOS
     sources:
-      - path: BarlogWidget
+      - path: RepforgeWidget
         excludes:
           - Info.plist
       - Shared
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.barlog.lab.SessionWidget
-        INFOPLIST_FILE: BarlogWidget/Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: io.repforge.lab.SessionWidget
+        INFOPLIST_FILE: RepforgeWidget/Info.plist
         GENERATE_INFOPLIST_FILE: YES
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
         INFOPLIST_KEY_CFBundleDisplayName: "$(APP_BRAND) Session"
-  BarlogTests:
+  RepforgeTests:
     type: bundle.unit-test
     platform: iOS
     sources:
-      - BarlogTests
+      - RepforgeTests
     dependencies:
-      - target: Barlog
+      - target: Repforge
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.barlog.lab.tests
+        PRODUCT_BUNDLE_IDENTIFIER: io.repforge.lab.tests
         GENERATE_INFOPLIST_FILE: YES
-  BarlogUITests:
+  RepforgeUITests:
     type: bundle.ui-testing
     platform: iOS
     sources:
-      - BarlogUITests
+      - RepforgeUITests
     dependencies:
-      - target: Barlog
+      - target: Repforge
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.barlog.lab.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: io.repforge.lab.uitests
         GENERATE_INFOPLIST_FILE: YES
-        TEST_TARGET_NAME: Barlog
+        TEST_TARGET_NAME: Repforge

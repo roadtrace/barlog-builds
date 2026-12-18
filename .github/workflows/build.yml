@@ -84,11 +84,11 @@ jobs:
           echo "Using simulator $UDID"
           echo "$UDID" > app-build/simulator-udid.txt
           xcodebuild test \
-            -project app/Barlog.xcodeproj -scheme Barlog \
+            -project app/Repforge.xcodeproj -scheme Repforge \
             -destination "platform=iOS Simulator,id=$UDID" \
             -derivedDataPath "$PWD/app-build/DerivedDataTest" \
             -resultBundlePath "$PWD/app-build/tests.xcresult" \
-            -only-testing:BarlogTests \
+            -only-testing:RepforgeTests \
             MARKETING_VERSION="$APP_VERSION" CURRENT_PROJECT_VERSION="$BUILD" \
             | tee app-build/xcodebuild-test.log
       - name: Screenshots with demo data (iOS Simulator)
@@ -100,11 +100,11 @@ jobs:
           UDID=$(cat app-build/simulator-udid.txt)
           mkdir -p app-build/screenshots
           TEST_RUNNER_SCREENSHOT_DIR="$PWD/app-build/screenshots" xcodebuild test \
-            -project app/Barlog.xcodeproj -scheme Barlog \
+            -project app/Repforge.xcodeproj -scheme Repforge \
             -destination "platform=iOS Simulator,id=$UDID" \
             -derivedDataPath "$PWD/app-build/DerivedDataTest" \
             -resultBundlePath "$PWD/app-build/screens.xcresult" \
-            -only-testing:BarlogUITests \
+            -only-testing:RepforgeUITests \
             | tee app-build/xcodebuild-screens.log
           if [ -z "$(ls app-build/screenshots 2>/dev/null)" ]; then
             xcrun xcresulttool export attachments --path app-build/screens.xcresult --output-path app-build/screenshots || true
@@ -114,7 +114,7 @@ jobs:
         if: inputs.screenshots == true
         uses: actions/upload-artifact@v4
         with:
-          name: Barlog-screenshots-${{ github.run_number }}
+          name: Repforge-screenshots-${{ github.run_number }}
           path: |
             app-build/screenshots
             app-build/xcodebuild-screens.log
@@ -126,11 +126,11 @@ jobs:
           APP_BRAND_SECRET: ${{ secrets.APP_BRAND }}
         run: |
           set -euo pipefail
-          BRAND="${APP_BRAND_SECRET:-Barlog}"
+          BRAND="${APP_BRAND_SECRET:-Repforge}"
           xcodebuild archive \
-            -project app/Barlog.xcodeproj -scheme Barlog \
+            -project app/Repforge.xcodeproj -scheme Repforge \
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
-            -archivePath "$PWD/app-build/Barlog.xcarchive" \
+            -archivePath "$PWD/app-build/Repforge.xcarchive" \
             -derivedDataPath "$PWD/app-build/DerivedData" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             DEVELOPMENT_TEAM="" ARCHS=arm64 \
@@ -143,17 +143,17 @@ jobs:
         run: |
           set -euo pipefail
           cd app-build
-          app="$PWD/Barlog.xcarchive/Products/Applications/Barlog.app"
+          app="$PWD/Repforge.xcarchive/Products/Applications/Repforge.app"
           test -d "$app"
           plist="$app/Info.plist"
-          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$plist")" = 'io.barlog.lab'
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$plist")" = 'io.repforge.lab'
           test "$(/usr/libexec/PlistBuddy -c 'Print MinimumOSVersion' "$plist")" = '26.0'
           executable=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$plist")
           lipo "$app/$executable" -verify_arch arm64
           test ! -e "$app/embedded.mobileprovision"
           mkdir -p Payload
-          ditto "$app" Payload/Barlog.app
-          IPA="barlog-${APP_VERSION}-${BUILD}.ipa"
+          ditto "$app" Payload/Repforge.app
+          IPA="repforge-${APP_VERSION}-${BUILD}.ipa"
           /usr/bin/zip -qry "$IPA" Payload
           unzip -tq "$IPA"
           shasum -a 256 "$IPA" > SHA256SUMS.txt
@@ -161,7 +161,7 @@ jobs:
       - name: Downloadable IPA
         uses: actions/upload-artifact@v4
         with:
-          name: barlog-${{ env.APP_VERSION }}-${{ env.BUILD }}
+          name: repforge-${{ env.APP_VERSION }}-${{ env.BUILD }}
           path: |
             ${{ steps.package.outputs.ipa }}
             app-build/SHA256SUMS.txt
@@ -191,7 +191,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: Barlog-logs-${{ github.run_number }}
+          name: Repforge-logs-${{ github.run_number }}
           path: |
             app-build/*.log
             app-build/tests.xcresult

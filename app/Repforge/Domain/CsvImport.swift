@@ -1,10 +1,10 @@
 import Foundation
 import CryptoKit
 
-// Port of src/data/imports/barlogCsv.ts and importBarlog.ts: the original app's set-export CSV.
+// Port of src/data/imports/repforgeCsv.ts and importRepforge.ts: the original app's set-export CSV.
 // Keys and receipt IDs match the web app, so a CSV imported in either app is not imported twice.
 
-enum BarlogCsv {
+enum RepforgeCsv {
     static let setHeaders = ["Exercise", "Date", "Repetitions", "Weight (lb)", "Weight (kg)", "Duration (seconds)", "Duration (formatted)", "Note", "Label"]
     static let sessionHeaders = ["Activity Type", "Start Date", "End Date", "Duration (seconds)", "Duration (formatted)", "Calories (kcal)",
                                  "Distance (meters)", "Source", "Location", "Notes", "Custom Metadata"]
@@ -147,7 +147,7 @@ enum BarlogCsv {
         return Document(kind: kind, fileKey: fileKey, rows: out)
     }
 
-    // MARK: Preview and commit (importBarlog.ts)
+    // MARK: Preview and commit (importRepforge.ts)
 
     struct Choices: Sendable, Equatable { var exercises: [String: String] = [:]; var rows: [String: String] = [:]; var acceptInvalid = false }
     struct ExerciseMatch: Sendable, Identifiable { var name: String; var target: String?; var candidates: [ExerciseRecord]; var needsReview: Bool; var id: String { name } }
@@ -247,10 +247,10 @@ enum BarlogCsv {
 extension BackupData {
     struct CsvResult: Sendable { var added: Int; var createdExercises: Int; var skipped: Int; var rejected: Int }
 
-    /// commitBarlogImport(): re-plans on the current data and refuses if anything changed since the preview.
-    mutating func importCsv(_ preview: BarlogCsv.Preview, baseline: [String], _ clock: Clock) throws -> CsvResult {
-        guard BarlogCsv.baseline(self) == baseline else { throw StoreError(message: "Data changed since this preview. Build a new preview before importing.") }
-        let current = try BarlogCsv.plan(preview.document, preview.options, preview.choices, self)
+    /// commitRepforgeImport(): re-plans on the current data and refuses if anything changed since the preview.
+    mutating func importCsv(_ preview: RepforgeCsv.Preview, baseline: [String], _ clock: Clock) throws -> CsvResult {
+        guard RepforgeCsv.baseline(self) == baseline else { throw StoreError(message: "Data changed since this preview. Build a new preview before importing.") }
+        let current = try RepforgeCsv.plan(preview.document, preview.options, preview.choices, self)
         guard current.canImport else { throw StoreError(message: "Resolve the preview warnings before importing. No data was changed.") }
         let now = clock.now
         var targets: [String: String] = [:]
@@ -264,7 +264,7 @@ extension BackupData {
         for action in current.actions where action.status == .add || action.status == .skip {
             var setId: String?
             if action.status == .add, let exerciseId = targets[action.exerciseName] {
-                let v = try BarlogCsv.values(action.row, current.options)
+                let v = try RepforgeCsv.values(action.row, current.options)
                 let id = IDs.make()
                 setId = id
                 sets.append(SetRecord(id: id, exerciseId: exerciseId, reps: v.reps, weightValue: v.weightValue, weightUnit: v.weightUnit,
@@ -280,7 +280,7 @@ extension BackupData {
     }
 }
 
-extension BarlogCsv {
+extension RepforgeCsv {
     /// A cheap fingerprint of the rows an import reads: IDs and update times.
     static func baseline(_ d: BackupData) -> [String] {
         d.exercises.map { "e\($0.id)@\($0.updatedAt)@\($0.name)" }.sorted()

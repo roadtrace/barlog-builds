@@ -57,7 +57,7 @@ final class ScreenshotTests: XCTestCase {
         continueAfterFailure = true
         prefix = light ? "light-" : ""
         app = XCUIApplication()
-        app.launchArguments = light ? ["-BarlogDemo", "-BarlogLight"] : ["-BarlogDemo"]
+        app.launchArguments = light ? ["-RepforgeDemo", "-RepforgeLight"] : ["-RepforgeDemo"]
         app.launch()
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20))
         shot("sets-my-workouts")

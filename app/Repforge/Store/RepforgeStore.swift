@@ -32,10 +32,10 @@ struct StoreError: LocalizedError, Sendable {
 /// All writes go through this actor. It runs off the main thread, saves once per user action,
 /// and rolls back every unsaved change when anything fails.
 @ModelActor
-actor BarlogStore {
+actor RepforgeStore {
     /// Creates the actor away from the main actor, so its context does not run on the main thread.
-    @concurrent static func make(container: ModelContainer) async -> BarlogStore {
-        BarlogStore(modelContainer: container)
+    @concurrent static func make(container: ModelContainer) async -> RepforgeStore {
+        RepforgeStore(modelContainer: container)
     }
 
     // MARK: Backup import and export

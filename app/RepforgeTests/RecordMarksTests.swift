@@ -1,6 +1,6 @@
 import Testing
 import Foundation
-@testable import Barlog
+@testable import Repforge
 
 /// The trophy rule, checked against the original app's Incline Dumbbell Press list (2026-12-10).
 struct RecordMarksTests {

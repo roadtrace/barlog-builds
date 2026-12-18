@@ -1,6 +1,6 @@
 import Foundation
 
-// Codable mirrors of src/domain/models.ts (backup format "barlog-personal", schema v10).
+// Codable mirrors of src/domain/models.ts (backup format "repforge-personal", schema v10).
 // Optional properties are omitted from JSON when nil, exactly like `undefined` in the web app,
 // so an exported backup has the same shape as one written by the web app.
 // Times are milliseconds since 1970 (Int64). Offsets follow JavaScript getTimezoneOffset():

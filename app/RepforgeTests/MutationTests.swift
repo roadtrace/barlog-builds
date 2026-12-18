@@ -1,13 +1,13 @@
 import Testing
 import Foundation
-@testable import Barlog
+@testable import Repforge
 
 /// Ports of the web repository rules (src/data/repositories/*.ts) on the in-memory records.
 struct MutationTests {
     let utc = Clock(now: 1_700_000_500_000, zone: TimeZone(secondsFromGMT: 0)!)
 
     @Test func performSavesOnlyValidChangesAndKeepsDataOnError() async throws {
-        let store = await BarlogStore.make(container: try StoreSchema.makeContainer(inMemory: true))
+        let store = await RepforgeStore.make(container: try StoreSchema.makeContainer(inMemory: true))
         try await store.replaceAll(with: try Fixture.backup()) { _ in }
         let (id, after, _) = try await store.perform { d in try d.createWorkout(name: "Legs", description: "", utc) }
         #expect(after.workouts.contains { $0.id == id })
@@ -78,28 +78,28 @@ struct CsvImportTests {
         + "New Curl,2026-01-02 08:05:00,10.0,25,11.34,,,,\r\n"
 
     @Test func parsesQuotedFieldsAndRejectsBadQuoting() throws {
-        #expect(try BarlogCsv.parse("a,\"b,\"\"c\"\"\"\r\nd,e").count == 2)
-        #expect(throws: StoreError.self) { _ = try BarlogCsv.parse("a,b\"c") }
+        #expect(try RepforgeCsv.parse("a,\"b,\"\"c\"\"\"\r\nd,e").count == 2)
+        #expect(throws: StoreError.self) { _ = try RepforgeCsv.parse("a,b\"c") }
     }
 
     @Test func jsonMatchesJavaScript() {
-        #expect(BarlogCsv.json(["a\"b", "c\\d", "e\nf", "\u{01}"]) == #"["a\"b","c\\d","e\nf","\u0001"]"#)
+        #expect(RepforgeCsv.json(["a\"b", "c\\d", "e\nf", "\u{01}"]) == #"["a\"b","c\\d","e\nf","\u0001"]"#)
     }
 
     @Test func importAddsSetsWithReceiptsAndSkipsRepeat() throws {
         var d = try Fixture.backup().data
-        let doc = try BarlogCsv.document(csv)
+        let doc = try RepforgeCsv.document(csv)
         #expect(doc.kind == "sets" && doc.rows.allSatisfy { $0.error == nil })
-        let options = BarlogCsv.Options(offsetMinutes: 480, weightPreference: .lb)
-        let preview = try BarlogCsv.plan(doc, options, .init(), d)
+        let options = RepforgeCsv.Options(offsetMinutes: 480, weightPreference: .lb)
+        let preview = try RepforgeCsv.plan(doc, options, .init(), d)
         #expect(preview.canImport && preview.newSets == 2 && preview.newExercises == 1)
         let clock = Clock(now: 1_800_000_000_000, zone: TimeZone(secondsFromGMT: 0)!)
-        let result = try d.importCsv(preview, baseline: BarlogCsv.baseline(d), clock)
+        let result = try d.importCsv(preview, baseline: RepforgeCsv.baseline(d), clock)
         #expect(result.added == 2 && d.importRecords.count == 2)
         let bench = try #require(d.sets.first { $0.weightValue == "135" })
         #expect(bench.exerciseId == "e1" && bench.performedLocalDate == "2026-01-02" && bench.notes == "felt, good")
         try BackupValidator.validate(data: d)
-        let again = try BarlogCsv.plan(doc, options, .init(), d)
+        let again = try RepforgeCsv.plan(doc, options, .init(), d)
         #expect(again.newSets == 0 && again.actions.allSatisfy { $0.status == .existing })
     }
 }

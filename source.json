@@ -1,15 +1,15 @@
 {
-  "name": "Barlog Builds",
+  "name": "Repforge Builds",
   "identifier": "io.barlog.source",
   "subtitle": "Test builds",
-  "description": "Test builds of Barlog, a workout log.",
+  "description": "Test builds of Repforge, a workout log.",
   "iconURL": "https://roadtrace.github.io/barlog-builds/icon.png",
   "website": "https://github.com/roadtrace/barlog-builds",
   "tintColor": "#F8D748",
   "apps": [
     {
-      "name": "Barlog",
-      "bundleIdentifier": "io.barlog.lab",
+      "name": "Repforge",
+      "bundleIdentifier": "io.repforge.lab",
       "developerName": "roadtrace",
       "subtitle": "Workout log",
       "localizedDescription": "Test builds of a workout log.",
@@ -17,35 +17,7 @@
       "tintColor": "#F8D748",
       "category": "utilities",
       "screenshots": [],
-      "versions": [
-        {
-          "version": "0.85.0",
-          "buildVersion": "117",
-          "date": "2026-12-18T06:23:35Z",
-          "localizedDescription": "0.85.0: rest timer, about and multiset screens like the original",
-          "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/barlog-0.85.0-117.ipa",
-          "size": 3351746,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "0.84.0",
-          "buildVersion": "116",
-          "date": "2026-12-18T05:28:58Z",
-          "localizedDescription": "0.84.0: popups like the original, white buttons, rest bar opens exercise, faster sounds",
-          "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/barlog-0.84.0-116.ipa",
-          "size": 3320343,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "0.83.0",
-          "buildVersion": "115",
-          "date": "2026-12-15T06:02:27Z",
-          "localizedDescription": "0.83.0: open exercise after recording from a plan, lower sounds",
-          "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/barlog-0.83.0-115.ipa",
-          "size": 3460832,
-          "minOSVersion": "26.0"
-        }
-      ],
+      "versions": [],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}

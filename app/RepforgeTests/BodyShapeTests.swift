@@ -1,6 +1,6 @@
 import Testing
 import SwiftUI
-@testable import Barlog
+@testable import Repforge
 
 struct BodyShapeTests {
     @Test func everyShapeParsesInsideItsFigure() {

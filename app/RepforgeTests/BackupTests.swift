@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import Barlog
+@testable import Repforge
 
 @Suite struct BackupValidatorTests {
     @Test func parsesValidBackup() throws {

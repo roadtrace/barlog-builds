@@ -5,7 +5,7 @@ import SwiftData
 // `payload` holds the full record as JSON, so nothing from a backup is lost and an export is exact.
 // The other properties are copies of the fields that lists and queries need; they are rewritten
 // from the record on every change (see `apply`), never edited on their own.
-// IDs are not marked unique: the validator and BarlogStore keep them unique, and a full replace
+// IDs are not marked unique: the validator and RepforgeStore keep them unique, and a full replace
 // deletes and re-inserts the same IDs in one save, which unique-merge rules could turn into updates.
 
 enum RecordCoding {
@@ -200,7 +200,7 @@ enum StoreSchema {
     ] }
 
     /// A new store file, separate from the pilot's default store, so the update cannot fail on the
-    /// pilot's old model. Location: Application Support/BarlogNative/barlog.store.
+    /// pilot's old model. Location: Application Support/RepforgeNative/repforge.store.
     static func makeContainer(inMemory: Bool = false) throws -> ModelContainer {
         let schema = Schema(models)
         let configuration: ModelConfiguration

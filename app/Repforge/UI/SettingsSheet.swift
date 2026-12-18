@@ -49,7 +49,7 @@ final class ImportFlow {
         }
     }
 
-    func apply(_ backup: Backup, store: BarlogStore, refresh: @escaping @MainActor () async -> Void) {
+    func apply(_ backup: Backup, store: RepforgeStore, refresh: @escaping @MainActor () async -> Void) {
         guard !isWorking else { return }
         state = .working(.writing(done: 0, total: backup.data.recordCount))
         task = Task {
@@ -745,11 +745,11 @@ private struct SettingsPageView: View {
 struct CsvImportView: View {
     @Environment(AppModel.self) private var app
     @State private var picking = false
-    @State private var document: BarlogCsv.Document?
+    @State private var document: RepforgeCsv.Document?
     @State private var offsetText = Self.deviceOffset
     @State private var column: WeightUnit = .lb
-    @State private var choices = BarlogCsv.Choices()
-    @State private var preview: BarlogCsv.Preview?
+    @State private var choices = RepforgeCsv.Choices()
+    @State private var preview: RepforgeCsv.Preview?
     @State private var baseline: [String] = []
     @State private var busy = false
     @State private var error: String?
@@ -793,7 +793,7 @@ struct CsvImportView: View {
         .interactiveDismissDisabled(busy)
     }
 
-    @ViewBuilder private func previewSections(_ p: BarlogCsv.Preview) -> some View {
+    @ViewBuilder private func previewSections(_ p: RepforgeCsv.Preview) -> some View {
         Section("Preview") {
             LabeledContent("Source records", value: "\(p.actions.count)")
             LabeledContent("New sets", value: "\(p.newSets)")
@@ -853,28 +853,28 @@ struct CsvImportView: View {
         Task {
             do {
                 document = try await Self.load(url)
-                choices = BarlogCsv.Choices()
+                choices = RepforgeCsv.Choices()
                 refresh()
             } catch { self.error = error.localizedDescription; document = nil; preview = nil }
             busy = false
         }
     }
 
-    @concurrent private static func load(_ url: URL) async throws -> BarlogCsv.Document {
+    @concurrent private static func load(_ url: URL) async throws -> RepforgeCsv.Document {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         let data = try Data(contentsOf: url)
-        guard data.count <= BarlogCsv.maxBytes else { throw StoreError(message: "CSV exceeds the 20 MB limit.") }
+        guard data.count <= RepforgeCsv.maxBytes else { throw StoreError(message: "CSV exceeds the 20 MB limit.") }
         guard let text = String(data: data, encoding: .utf8) else { throw StoreError(message: "The CSV is not UTF-8 text.") }
-        return try BarlogCsv.document(text)
+        return try RepforgeCsv.document(text)
     }
 
     private func refresh() {
         guard let document else { return }
         do {
-            let options = BarlogCsv.Options(offsetMinutes: try BarlogCsv.parseOffset(offsetText.trimmingCharacters(in: .whitespaces)), weightPreference: column)
-            preview = try BarlogCsv.plan(document, options, choices, app.data)
-            baseline = BarlogCsv.baseline(app.data)
+            let options = RepforgeCsv.Options(offsetMinutes: try RepforgeCsv.parseOffset(offsetText.trimmingCharacters(in: .whitespaces)), weightPreference: column)
+            preview = try RepforgeCsv.plan(document, options, choices, app.data)
+            baseline = RepforgeCsv.baseline(app.data)
             error = nil
         } catch {
             preview = nil
@@ -882,7 +882,7 @@ struct CsvImportView: View {
         }
     }
 
-    private func commit(_ p: BarlogCsv.Preview) {
+    private func commit(_ p: RepforgeCsv.Preview) {
         let baseline = baseline
         submit($busy, $error) {
             let r = try await app.run { d, clock in try d.importCsv(p, baseline: baseline, clock) }

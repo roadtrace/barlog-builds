@@ -1,5 +1,5 @@
 import Testing
-@testable import Barlog
+@testable import Repforge
 
 /// Daily workout reminders: each day says how many days it has been, and no two days in a row match.
 struct ReminderTextTests {

@@ -1,11 +1,11 @@
 import Foundation
 import SwiftData
 import Testing
-@testable import Barlog
+@testable import Repforge
 
-@Suite struct BarlogStoreTests {
-    private func makeStore() async throws -> BarlogStore {
-        await BarlogStore.make(container: try StoreSchema.makeContainer(inMemory: true))
+@Suite struct RepforgeStoreTests {
+    private func makeStore() async throws -> RepforgeStore {
+        await RepforgeStore.make(container: try StoreSchema.makeContainer(inMemory: true))
     }
 
     private func draft(id: String = "d1", reps: String = "10", weight: String = "64", exercise: String = "e1") -> SetDraft {

@@ -585,6 +585,8 @@ private struct MultisetEditor: View {
     @State private var error: String?
     @State private var showSettings = false
     @State private var showAddExercise = false
+    /// Index in t.steps where the next picked exercise goes; nil appends at the end.
+    @State private var insertAt: Int?
     @State private var deleted = false
     @State private var cleaned = false
 
@@ -615,7 +617,7 @@ private struct MultisetEditor: View {
                         Text("No sets yet. Tap + to add an exercise.").foregroundStyle(Theme.secondary).padding(.top, 24)
                     }
                     ForEach(blocks) { block in card(block) }
-                    Button { showAddExercise = true } label: {
+                    Button { insertAt = nil; showAddExercise = true } label: {
                         Image(systemName: "plus").font(.title2.weight(.semibold)).foregroundStyle(Color.inkText).frame(width: 52, height: 52)
                     }
                     .glassEffect(.regular.interactive(), in: .circle)
@@ -641,8 +643,16 @@ private struct MultisetEditor: View {
             .sheet(isPresented: $showSettings) {
                 MultisetSettings(draft: t, onSave: { t = $0 }, onDelete: deleteTemplate)
             }
-            .sheet(isPresented: $showAddExercise) {
-                AddExerciseSheet { id in t.steps.append(app.data.defaultStep(exerciseId: id)) }
+            .sheet(isPresented: $showAddExercise, onDismiss: { insertAt = nil }) {
+                AddExerciseSheet { id in
+                    let step = app.data.defaultStep(exerciseId: id)
+                    if let at = insertAt {
+                        t.steps.insert(step, at: min(max(at, 0), t.steps.count))
+                    } else {
+                        t.steps.append(step)
+                    }
+                    insertAt = nil
+                }
             }
         }
         .interactiveDismissDisabled(busy)
@@ -667,7 +677,18 @@ private struct MultisetEditor: View {
                 Menu {
                     Button("Add Set", systemImage: "plus") { t.steps.append(app.data.defaultStep(exerciseId: block.id)) }
                     Divider()
-                    Button("Add Exercise", systemImage: "rectangle.badge.plus") { showAddExercise = true }
+                    Menu {
+                        Button("Above", systemImage: "arrow.up") {
+                            insertAt = t.steps.firstIndex(where: { $0.exerciseId == block.id }) ?? t.steps.count
+                            showAddExercise = true
+                        }
+                        Button("Below", systemImage: "arrow.down") {
+                            insertAt = (t.steps.lastIndex(where: { $0.exerciseId == block.id }) ?? (t.steps.count - 1)) + 1
+                            showAddExercise = true
+                        }
+                    } label: {
+                        Label("Add Exercise", systemImage: "rectangle.badge.plus")
+                    }
                     Button("Remove Exercise", systemImage: "rectangle.badge.minus", role: .destructive) { removeExercise(block) }
                 } label: {
                     Image(systemName: "ellipsis").font(.title3).frame(width: 36, height: 28).contentShape(.rect)

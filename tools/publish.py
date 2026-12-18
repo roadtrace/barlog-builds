@@ -25,7 +25,7 @@ def main():
     if FORBIDDEN in notes.lower():
         sys.exit("Release notes must not contain the project name. Nothing was changed.")
 
-    name = f"barlog-{version}-{build}.ipa"
+    name = f"repforge-{version}-{build}.ipa"
     builds = os.path.join(root, "builds")
     os.makedirs(builds, exist_ok=True)
     shutil.copyfile(ipa_path, os.path.join(builds, name))

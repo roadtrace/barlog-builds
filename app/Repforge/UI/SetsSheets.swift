@@ -1,4 +1,5 @@
 import SwiftUI
+import SafariServices
 
 // Ports of WorkoutInfoSheet, WorkoutNotesSheet, ExerciseListOptions (reorder),
 // LibraryMaintenance (archives), the catalog detail, ExerciseOptionsSheet, ExerciseMusclesSheet,
@@ -414,6 +415,7 @@ struct ExerciseOptionSheet: View {
     @State private var busy = false
     @State private var error: String?
     @State private var showDefaultRest = false
+    @State private var showSearch = false
 
     var body: some View {
         if option == .muscles {
@@ -439,6 +441,12 @@ struct ExerciseOptionSheet: View {
                             Button { dismiss() } label: { Image(systemName: "xmark") }
                                 .disabled(busy).accessibilityLabel(option == .about ? "Done" : "Cancel")
                         }
+                        if option == .about {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button { showSearch = true } label: { Image(systemName: "safari") }
+                                    .accessibilityLabel("Search")
+                            }
+                        }
                         if option != .about {
                             ToolbarItem(placement: .confirmationAction) {
                                 Button { save() } label: { Image(systemName: "checkmark") }
@@ -449,12 +457,22 @@ struct ExerciseOptionSheet: View {
                     }
                     .onAppear(perform: prepare)
                     .sheet(isPresented: $showDefaultRest) { RestDefaultSheet() }
+                    .fullScreenCover(isPresented: $showSearch) {
+                        if let url = searchURL { SafariView(url: url).ignoresSafeArea() }
+                    }
             }
             .interactiveDismissDisabled(busy)
             // Original: Properties is a half-height sheet.
             .presentationDetents((option == .properties || option == .about) ? Set<PresentationDetent>([.medium, .large]) : [.large])
             .presentationDragIndicator(option == .about ? .visible : .automatic)
         }
+    }
+
+    private var searchURL: URL? {
+        let name = app.data.exercise(exerciseId)?.name ?? ""
+        var comps = URLComponents(string: "https://www.google.com/search")
+        comps?.queryItems = [URLQueryItem(name: "q", value: "Exercise: " + name)]
+        return comps?.url
     }
 
     private var title: String {
@@ -540,19 +558,18 @@ struct ExerciseOptionSheet: View {
             } header: { Text("Exercise Specific Preference") }
             if rest == "custom" {
                 Section {
-                    HStack {
-                        Button { seconds = max(1, seconds - 1) } label: { Text("\u{2212}1s") }
-                            .buttonStyle(.bordered)
-                            .accessibilityLabel("1 seconds shorter")
-                        Spacer()
-                        Text(clock(seconds)).font(.title2.monospacedDigit())
-                        Spacer()
-                        Button { seconds = min(3600, seconds + 1) } label: { Text("+1s") }
-                            .buttonStyle(.bordered)
-                            .accessibilityLabel("1 seconds longer")
-                    }
-                    .buttonStyle(.borderless)
+                    RestDial(seconds: $seconds)
+                        .frame(maxWidth: .infinity)
                 }
+                .listRowBackground(Color.clear)
+            }
+            let adviceSeconds: Int? = rest == "default" ? (defaultRest > 0 ? defaultRest : nil) : rest == "custom" ? seconds : nil
+            if let adviceSeconds {
+                Section {
+                    RestAdviceCard(seconds: adviceSeconds)
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
             }
         case .properties:
             Section {
@@ -647,6 +664,7 @@ struct ExerciseOptionSheet: View {
         rest = e.restSeconds == nil ? "default" : e.restSeconds == 0 ? "off" : "custom"
         seconds = (e.restSeconds ?? 0) > 0 ? e.restSeconds! : (app.data.preferences.restSeconds ?? 120)
         if seconds == 0 { seconds = 120 }
+        seconds = min(max(seconds, 5), 600)
         metrics = e.trackedMetrics ?? TrackedMetrics(reps: true, weight: true, duration: false)
     }
 
@@ -1303,5 +1321,27 @@ struct StreakGauge: View {
     private func label(_ text: String, angle: Double, r: CGFloat, c: CGPoint, color: Color) -> some View {
         Text(text).font(.system(size: 15)).foregroundStyle(color)
             .position(point(angle, r: r, c: c, extra: 14, dy: 22))
+    }
+}
+
+/// In-app browser (the original's compass button). Its Done/Close button closes the cover.
+private struct SafariView: UIViewControllerRepresentable {
+    let url: URL
+    @Environment(\.dismiss) private var dismiss
+
+    func makeCoordinator() -> Coordinator { Coordinator(onDone: { dismiss() }) }
+
+    func makeUIViewController(context: Context) -> SFSafariViewController {
+        let controller = SFSafariViewController(url: url)
+        controller.delegate = context.coordinator
+        return controller
+    }
+
+    func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
+
+    @MainActor final class Coordinator: NSObject, SFSafariViewControllerDelegate {
+        let onDone: () -> Void
+        init(onDone: @escaping () -> Void) { self.onDone = onDone }
+        func safariViewControllerDidFinish(_ controller: SFSafariViewController) { onDone() }
     }
 }

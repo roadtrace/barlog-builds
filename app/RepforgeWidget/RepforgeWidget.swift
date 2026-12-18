@@ -57,7 +57,7 @@ struct SessionControls: View {
     }
 }
 
-struct BarlogSessionWidget: Widget {
+struct RepforgeSessionWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: SessionActivityAttributes.self) { context in
             Group {
@@ -178,7 +178,7 @@ struct RestControls: View {
     }
 }
 
-struct BarlogRestWidget: Widget {
+struct RepforgeRestWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RestActivityAttributes.self) { context in
             RestControls(context: context).modifier(TimerCard())
@@ -216,6 +216,6 @@ struct BarlogRestWidget: Widget {
 /// The scheme is registered in the app's Info.plist (CFBundleURLTypes).
 private let latestExerciseURL = URL(string: "repforge://latest-exercise")
 
-@main struct BarlogWidgets: WidgetBundle {
-    var body: some Widget { BarlogSessionWidget(); BarlogRestWidget() }
+@main struct RepforgeWidgets: WidgetBundle {
+    var body: some Widget { RepforgeSessionWidget(); RepforgeRestWidget() }
 }

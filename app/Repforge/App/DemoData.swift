@@ -1,9 +1,9 @@
 import Foundation
 
 /// Made-up records for screenshots and previews. Used only when the app starts with the
-/// `-BarlogDemo` launch argument; it then runs on an in-memory store and never touches saved data.
+/// `-RepforgeDemo` launch argument; it then runs on an in-memory store and never touches saved data.
 enum DemoData {
-    static var isOn: Bool { ProcessInfo.processInfo.arguments.contains("-BarlogDemo") }
+    static var isOn: Bool { ProcessInfo.processInfo.arguments.contains("-RepforgeDemo") }
 
     static func backup(now: Int64 = Dates.now()) throws -> Backup {
         let clock = Clock(now: now, zone: .current)

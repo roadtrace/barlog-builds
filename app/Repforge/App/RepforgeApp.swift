@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 
 @main
-struct BarlogApp: App {
+struct RepforgeApp: App {
     @State private var app: AppModel
     @State private var splash = true
 
@@ -68,7 +68,7 @@ final class AppModel {
     }
 
     private(set) var phase: Phase = .loading
-    private(set) var store: BarlogStore?
+    private(set) var store: RepforgeStore?
     private(set) var data: BackupData = .empty
     private var generation = -1
     /// A short message at the bottom of the screen ("Set saved"), hidden after 2 s.
@@ -93,7 +93,7 @@ final class AppModel {
 
     var colorScheme: ColorScheme? {
         // Screenshot tests check the light colors with this launch argument.
-        if ProcessInfo.processInfo.arguments.contains("-BarlogLight") { return .light }
+        if ProcessInfo.processInfo.arguments.contains("-RepforgeLight") { return .light }
         return switch data.preferences.appearance {
         case "light": .light
         case "system": nil
@@ -118,7 +118,7 @@ final class AppModel {
         phase = .loading
         do {
             let container = try StoreSchema.makeContainer(inMemory: DemoData.isOn)
-            let store = await BarlogStore.make(container: container)
+            let store = await RepforgeStore.make(container: container)
             if DemoData.isOn { try await store.replaceAll(with: try DemoData.backup()) { _ in } }
             let loaded = try await store.load()
             self.store = store

@@ -1,7 +1,7 @@
 import Foundation
 
 // Ports of the write functions in src/data/repositories/*.ts. Each one changes an in-memory copy
-// of all records; BarlogStore.perform() then validates the result (assertStoredDataValid), saves
+// of all records; RepforgeStore.perform() then validates the result (assertStoredDataValid), saves
 // only the changed rows in one save, and keeps the old data if anything fails.
 // "Revision" checks compare the record the screen showed with the stored one, like the web app.
 
@@ -30,7 +30,7 @@ private func clip(_ value: String, _ max: Int) -> String {
     return trimmed.utf16.count <= max ? trimmed : String(trimmed.utf16.prefix(max)) ?? String(trimmed.prefix(max))
 }
 
-/// historicalTime() in src/data/imports/barlogCsv.ts. `offsetMinutes` is east-positive (+08:00 = 480).
+/// historicalTime() in src/data/imports/repforgeCsv.ts. `offsetMinutes` is east-positive (+08:00 = 480).
 struct HistoricalTime: Equatable, Sendable {
     var performedAtMs: Int64
     var performedLocalDate: String

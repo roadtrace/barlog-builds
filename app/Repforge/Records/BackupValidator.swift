@@ -3,7 +3,7 @@ import Foundation
 // Port of validateBackupData() in src/data/backup.ts for schema v10.
 // Older versions are refused: the web app upgrades them when it imports and exports again.
 // Known gap (planned for Stage 6, CSV import): the CSV provenance check does not yet re-parse the
-// original CSV time and values (historicalTime/rowValues in src/data/imports/barlogCsv.ts).
+// original CSV time and values (historicalTime/rowValues in src/data/imports/repforgeCsv.ts).
 // All other v10 rules are checked.
 
 struct BackupError: LocalizedError, Equatable, Sendable {
