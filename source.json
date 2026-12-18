@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.86.2",
+          "buildVersion": "121",
+          "date": "2026-12-18T09:41:52Z",
+          "localizedDescription": "0.86.2: white toolbar and popup buttons like the original",
+          "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/repforge-0.86.2-121.ipa",
+          "size": 3380703,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "0.86.1",
           "buildVersion": "120",
           "date": "2026-12-18T08:44:39Z",
