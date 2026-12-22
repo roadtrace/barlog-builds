@@ -425,7 +425,7 @@ struct SetDateSheet: View {
                     Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Cancel").tint(.primary)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button { save(value); dismiss() } label: { Image(systemName: "checkmark") }
+                    Button { save(value); dismiss() } label: { ConfirmMark() }
                         .buttonStyle(.glassProminent).tint(Theme.green).accessibilityLabel("Done")
                 }
             }

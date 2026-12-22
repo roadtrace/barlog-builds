@@ -37,14 +37,32 @@ struct NextTargetTests {
 
     @Test func goesUpWhenEverySetReachedTheTop() {
         let target = next(outcome([set(1, "2026-12-20", 12, "55"), set(2, "2026-12-20", 12, "55")]))
-        #expect(target?.text == "Set 1 of 2: 60 lb × 8")
-        #expect(target?.last == "55 lb × 12, 12")
+        #expect(target?.short == "Set 1 of 2: 60 lb × 8")
+        #expect(target?.gain == "+5 lb")
+        #expect(target?.message == "You hit the top on every set. Time to go up.")
     }
 
     @Test func addsOneRepOtherwise() {
         let last = [set(1, "2026-12-20", 10, "55"), set(2, "2026-12-20", 9, "55")]
-        #expect(next(outcome(last))?.text == "Set 1 of 2: 55 lb × 11")
-        #expect(next(outcome(last + [set(3, today, 11, "55")]))?.text == "Set 2 of 2: 55 lb × 10")
+        #expect(next(outcome(last))?.short == "Set 1 of 2: 55 lb × 11")
+        #expect(next(outcome(last + [set(3, today, 11, "55")]))?.short == "Set 2 of 2: 55 lb × 10")
+    }
+
+    @Test func theLineIsTrueForEverySituation() {
+        let last = [set(1, "2026-12-20", 9, "55"), set(2, "2026-12-20", 8, "55"), set(3, "2026-12-20", 12, "55")]
+        let note = "3 x 8-12"
+        let first = next(outcome(last, note: note))
+        #expect(first?.message == "Last time you did 9. Go for 10.")
+        #expect(first?.gain == "+1 rep")
+        #expect(next(outcome(last + [set(4, today, 10, "55")], note: note))?.message == "First set done. Two to go.")
+        #expect(next(outcome(last + [set(4, today, 7, "55")], note: note))?.message == "Set saved. Go for 9 on this one.")
+        let third = next(outcome(last + [set(4, today, 10, "55"), set(5, today, 9, "55")], note: note))
+        #expect(third?.message == "Second set done. One to go.")
+        #expect(third?.gain == nil)
+        let atTop = [set(1, "2026-12-20", 12, "55"), set(2, "2026-12-20", 10, "55")]
+        #expect(next(outcome(atTop))?.message == "Last time you did 12. Do 12 again.")
+        let above = [set(1, "2026-12-20", 14, "55"), set(2, "2026-12-20", 10, "55")]
+        #expect(next(outcome(above))?.message == "Go for 12.")
     }
 
     @Test func neverGoesAboveTheTopOfTheRange() {
@@ -55,25 +73,27 @@ struct NextTargetTests {
 
     @Test func aMissingSetStartsAtTheBottomOfTheRange() {
         let last = [set(1, "2026-12-20", 12, "55")]
-        #expect(next(outcome(last))?.text == "Set 1 of 2: 55 lb × 12")
-        #expect(next(outcome(last + [set(2, today, 12, "55")]))?.text == "Set 2 of 2: 55 lb × 8")
+        #expect(next(outcome(last))?.short == "Set 1 of 2: 55 lb × 12")
+        #expect(next(outcome(last + [set(2, today, 12, "55")]))?.short == "Set 2 of 2: 55 lb × 8")
     }
 
     @Test func withoutWeightOnlyRepsGoUp() {
         let last = [set(1, "2026-12-20", 15, "0"), set(2, "2026-12-20", 12, "0")]
-        #expect(next(outcome(last))?.text == "Set 1 of 2: 16 reps")
+        #expect(next(outcome(last))?.short == "Set 1 of 2: 16 reps")
         #expect(next(outcome([set(1, "2026-12-20", 12, "55")], usesWeight: false))?.weight == "0")
     }
 
     @Test func warmUpsAndOlderDaysDoNotCount() {
         let sets = [set(1, "2026-12-10", 12, "80"), set(2, "2026-12-20", 15, "30"),
                     set(3, "2026-12-20", 12, "55"), set(4, "2026-12-20", 12, "55"), set(5, today, 15, "30")]
-        #expect(next(outcome(sets))?.text == "Set 1 of 2: 60 lb × 8")
+        #expect(next(outcome(sets))?.short == "Set 1 of 2: 60 lb × 8")
     }
 
     @Test func doneAfterThePlannedSets() {
         let sets = [set(1, "2026-12-20", 12, "55"), set(2, "2026-12-20", 12, "55"), set(3, today, 8, "60"), set(4, today, 8, "60")]
-        #expect(outcome(sets) == .done)
+        #expect(outcome(sets) == .done(.init(of: 2, met: true, message: "Next time, aim for 60 lb × 9.")))
+        let short = Array(sets.dropLast()) + [set(4, today, 6, "60")]
+        #expect(outcome(short) == .done(.init(of: 2, met: false, message: "Next time, aim for 60 lb × 9.")))
     }
 
     @Test func noTargetWithoutHistoryOrReps() {
@@ -89,7 +109,11 @@ struct NextTargetTests {
         #expect(NextTarget.stepUp(25, step: 2.5) == 27.5)
         // 25 kg is 55.1156 lb: shown in the app's unit and rounded up in it.
         let last = [set(1, "2026-12-20", 12, "25", .kg), set(2, "2026-12-20", 12, "25", .kg)]
-        #expect(next(outcome(last))?.text == "Set 1 of 2: 60 lb × 8")
-        #expect(next(outcome(last, unit: .kg, step: 2.5))?.text == "Set 1 of 2: 27.5 kg × 8")
+        #expect(next(outcome(last))?.short == "Set 1 of 2: 60 lb × 8")
+        #expect(next(outcome(last, unit: .kg, step: 2.5))?.short == "Set 1 of 2: 27.5 kg × 8")
     }
+}
+
+private extension NextTarget.Target {
+    var short: String { "Set \(set) of \(of): \(headline)" }
 }

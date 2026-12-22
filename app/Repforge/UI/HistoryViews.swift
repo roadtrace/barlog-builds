@@ -62,8 +62,19 @@ struct HistoryView: View {
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     if !archived, let target = data.nextTarget(exerciseId: exerciseId, workoutId: workoutId, unit: unit) {
-                        NextTargetRow(outcome: target)
-                            .listRowBackground(Color.clear).listRowSeparator(.hidden)
+                        let gap = UserDefaults.standard.integer(forKey: "cardGap")
+                        if gap == 1 || gap == 4 {
+                            Section {
+                                NextTargetCard(outcome: target)
+                                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                                    .listRowBackground(Color.clear).listRowSeparator(.hidden)
+                            }
+                            .listSectionSpacing(0)
+                        } else {
+                            NextTargetCard(outcome: target)
+                                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                                .listRowBackground(Color.clear).listRowSeparator(.hidden)
+                        }
                     }
                     ForEach(days, id: \.self) { day in
                         let daySets = exercise.setOrder == "newest" ? Array(groups[day]!.reversed()) : groups[day]!
@@ -111,6 +122,8 @@ struct HistoryView: View {
                                 }
                             }
                             .font(.headline).foregroundStyle(Color(dark: 0x8D8D92, light: 0x8A8A8E)).textCase(nil)
+                            .listRowInsets(UserDefaults.standard.integer(forKey: "cardGap") >= 2 && day == days.first
+                                ? EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16) : nil)
                         }
                     }
                     if sets.isEmpty {
@@ -124,6 +137,7 @@ struct HistoryView: View {
                     Color.clear.frame(height: 80).listRowBackground(Color.clear).listRowSeparator(.hidden)
                 }
                 .listStyle(.plain)
+                .environment(\.defaultMinListHeaderHeight, UserDefaults.standard.integer(forKey: "cardGap") == 3 ? 0 : nil)
             case .analyze:
                 ProgressPane(exerciseId: exerciseId, mode: .analyze)
             case .records:
@@ -211,22 +225,53 @@ struct HistoryView: View {
     }
 }
 
-/// "Set 1 of 2: 60 lb × 8" with last time's sets below, in grey (NextTarget.swift).
-private struct NextTargetRow: View {
+/// The next set to aim for (NextTarget.swift): big numbers, what it adds, one line, and a bar with one part per set.
+private struct NextTargetCard: View {
     let outcome: NextTarget.Outcome
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            switch outcome {
-            case .next(let target):
-                Text(target.text).font(.subheadline.weight(.semibold))
-                Text("Last time: \(target.last)").font(.footnote)
-            case .done:
-                Text("Target done").font(.subheadline.weight(.semibold))
-            }
+        switch outcome {
+        case .next(let target):
+            card(title: "Next target", symbol: "target", progress: "Set \(target.set) of \(target.of)", headline: target.headline,
+                 gain: target.gain, message: target.message, done: target.set - 1, of: target.of)
+        case .done(let finish):
+            card(title: finish.met ? "Target done" : "Sets done", symbol: "checkmark.circle.fill", progress: "\(finish.of) of \(finish.of)",
+                 headline: finish.met ? "All sets done" : "All sets saved", gain: nil, message: finish.message, done: finish.of, of: finish.of)
         }
-        .foregroundStyle(.secondary)
+    }
+
+    private func card(title: String, symbol: String, progress: String, headline: String, gain: String?, message: String,
+                      done: Int, of: Int) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Label(title, systemImage: symbol).foregroundStyle(Theme.green)
+                Spacer(minLength: 8)
+                Text(progress).foregroundStyle(.secondary)
+            }
+            .font(.footnote.weight(.semibold))
+            HStack(spacing: 10) {
+                Text(headline).font(.system(size: 32, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
+                Spacer(minLength: 4)
+                if let gain {
+                    Text(gain).font(.footnote.weight(.bold)).foregroundStyle(.black).lineLimit(1).fixedSize()
+                        .padding(.horizontal, 10).padding(.vertical, 4)
+                        .background(Theme.green, in: .capsule)
+                }
+            }
+            .padding(.top, 4)
+            Text(message).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 6) {
+                ForEach(0..<of, id: \.self) { part in
+                    Capsule().fill(part < done ? Theme.green : Color.ink(0.16)).frame(height: 6)
+                }
+            }
+            .padding(.top, 12)
+            .animation(.snappy, value: done)
+        }
         .monospacedDigit()
+        .padding(16)
+        .background(Theme.green.opacity(0.14), in: .rect(cornerRadius: 22))
+        .overlay { RoundedRectangle(cornerRadius: 22).strokeBorder(Theme.green.opacity(0.45), lineWidth: 1) }
         .accessibilityElement(children: .combine)
     }
 }
@@ -535,7 +580,7 @@ private struct SetEditor: View {
                 .font(.footnote)
             }
             Section {
-                Button(role: .destructive) { confirming = true } label: { Label("Delete", systemImage: "trash") }.disabled(busy)
+                Button(role: .destructive) { confirming = true } label: { Label("Delete", systemImage: "trash") }.tint(.red).disabled(busy)
                     // Anchored to the button: on iOS 26 the dialog opens beside it, as in the original.
                     .confirmationDialog("Delete this set?", isPresented: $confirming, titleVisibility: .visible) {
                         Button("Delete set permanently", role: .destructive) { commit(remove: true) }

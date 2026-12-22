@@ -693,7 +693,7 @@ private struct MultisetEditor: View {
                 } label: {
                     Image(systemName: "ellipsis").font(.title3).frame(width: 36, height: 28).contentShape(.rect)
                 }
-                .accessibilityLabel("More for \(app.data.exercise(block.id)?.name ?? "exercise")")
+                .accessibilityLabel("More for \(app.data.exercise(block.id)?.name ?? "exercise")").tint(.primary)
             }
             ForEach(Array(block.stepIds.enumerated()), id: \.element) { index, stepId in
                 row(index: index + 1, stepId: stepId)
@@ -963,7 +963,7 @@ private struct MultisetSettings: View {
 
                 if !isNew {
                     Section {
-                        Button(role: .destructive) { confirmDelete = true } label: { Label("Delete Multiset", systemImage: "trash") }
+                        Button(role: .destructive) { confirmDelete = true } label: { Label("Delete Multiset", systemImage: "trash") }.tint(.red)
                             // Anchored to the button: on iOS 26 the dialog opens beside it, as in the original.
                             .confirmationDialog("Delete Multiset?", isPresented: $confirmDelete, titleVisibility: .visible) {
                                 Button("Cancel", role: .cancel) {}
@@ -985,7 +985,7 @@ private struct MultisetSettings: View {
                     Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Cancel").tint(.primary)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button { onSave(draft); dismiss() } label: { Image(systemName: "checkmark") }
+                    Button { onSave(draft); dismiss() } label: { ConfirmMark() }
                         .buttonStyle(.glassProminent).tint(Theme.green).accessibilityLabel("Save")
                         .disabled(isNew && draft.steps.isEmpty)
                 }

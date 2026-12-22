@@ -16,16 +16,20 @@ enum NextTarget {
         var weight: String
         var unit: WeightUnit
         var reps: Int
-        /// The sets of last time this target is based on, such as "55 lb × 12, 12".
-        var last: String
+        /// What this set adds to last time, such as "+2.5 kg" or "+1 rep"; nil when it adds nothing.
+        var gain: String?
+        /// One short, true line for the user.
+        var message: String
 
-        var text: String {
-            weight == "0" ? "Set \(set) of \(of): \(reps) reps"
-                : "Set \(set) of \(of): \(Units.display(weight, from: unit, to: unit)) \(unit.rawValue) × \(reps)"
+        var headline: String {
+            weight == "0" ? "\(reps) reps" : "\(Units.display(weight, from: unit, to: unit)) \(unit.rawValue) × \(reps)"
         }
     }
 
-    enum Outcome: Equatable { case next(Target), done }
+    /// All planned sets are saved. `met` is true when every one reached its target.
+    struct Finish: Equatable { var of: Int; var met: Bool; var message: String }
+
+    enum Outcome: Equatable { case next(Target), done(Finish) }
 
     // MARK: Settings (on this device only, not part of backups)
 
@@ -82,20 +86,59 @@ enum NextTarget {
             ? Units.numberString(Units.rounded(stepUp(Double(lastWeight) ?? 0, step: step), places: 4)) : lastWeight
 
         let targetKg = (Double(weight) ?? 0) * (unit == .lb ? Units.kilogramsPerPound : 1)
-        let doneToday = counted.filter { $0.performedLocalDate == today && kg($0) >= targetKg - tolerance }.count
-        guard doneToday < plan.sets else { return .done }
+        let doneToday = counted.filter { $0.performedLocalDate == today && kg($0) >= targetKg - tolerance }
 
-        let reps: Int
-        if goesUp || doneToday >= top.count {
-            reps = plan.low
-        } else if heaviest > 0 {
-            reps = min(top[doneToday].reps + 1, plan.high)
-        } else {
-            reps = top[doneToday].reps + 1
+        /// Reps for planned set `index` (from 0).
+        func reps(_ index: Int) -> Int {
+            if goesUp || index >= top.count { return plan.low }
+            return heaviest > 0 ? min(top[index].reps + 1, plan.high) : top[index].reps + 1
         }
-        let lastReps = top.map { String($0.reps) }.joined(separator: ", ")
-        let last = heaviest > 0 ? "\(Units.display(lastWeight, from: unit, to: unit)) \(unit.rawValue) × \(lastReps)" : "\(lastReps) reps"
-        return .next(Target(set: doneToday + 1, of: plan.sets, weight: weight, unit: unit, reps: reps, last: last))
+
+        if doneToday.count >= plan.sets {
+            let met = (0..<plan.sets).allSatisfy { doneToday[$0].reps >= reps($0) }
+            // The same rules, seen from a later day: today's sets become "last time".
+            var message = "See you next time."
+            if case .next(let later)? = outcome(note: note, sets: sets, today: "9999-12-31", unit: unit, step: step, usesWeight: usesWeight) {
+                message = "Next time, aim for \(later.headline)."
+            }
+            return .done(Finish(of: plan.sets, met: met, message: message))
+        }
+
+        let index = doneToday.count
+        let target = reps(index)
+        let before = goesUp || index >= top.count ? nil : top[index].reps
+        var gain: String?
+        if goesUp {
+            let added = Units.rounded((Double(weight) ?? 0) - (Double(lastWeight) ?? 0), places: 2)
+            gain = "+\(Units.numberString(added)) \(unit.rawValue)"
+        } else if let before, target > before {
+            gain = "+\(target - before) rep"
+        }
+
+        let message: String
+        if index > 0 {
+            message = doneToday[index - 1].reps >= reps(index - 1)
+                ? "\(ordinal(index)) done. \(count(plan.sets - index)) to go."
+                : "Set saved. Go for \(target) on this one."
+        } else if goesUp {
+            message = "You hit the top on every set. Time to go up."
+        } else if let before {
+            message = target > before ? "Last time you did \(before). Go for \(target)."
+                : target == before ? "Last time you did \(before). Do \(target) again." : "Go for \(target)."
+        } else {
+            message = "Go for \(target)."
+        }
+        return .next(Target(set: index + 1, of: plan.sets, weight: weight, unit: unit, reps: target, gain: gain, message: message))
+    }
+
+    private static func ordinal(_ n: Int) -> String {
+        let words = ["First", "Second", "Third", "Fourth", "Fifth"]
+        return n <= words.count ? "\(words[n - 1]) set" : "Set \(n)"
+    }
+
+    private static func count(_ n: Int) -> String {
+        let words = ["One", "Two", "Three", "Four", "Five"]
+        return n <= words.count ? words[n - 1] : String(n)
     }
 }
 

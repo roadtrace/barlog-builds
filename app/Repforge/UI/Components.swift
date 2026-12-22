@@ -32,6 +32,15 @@ struct NoticeOverlay: View {
     }
 }
 
+/// The check on green save buttons: white as in the original, dimmed while the button is disabled.
+struct ConfirmMark: View {
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        Image(systemName: "checkmark").foregroundStyle(isEnabled ? Color.white : Color.ink(0.35))
+    }
+}
+
 /// DismissibleTip: a hint card the user can close for good.
 struct TipCard: View {
     @Environment(AppModel.self) private var app

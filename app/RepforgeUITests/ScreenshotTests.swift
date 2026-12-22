@@ -84,6 +84,42 @@ final class ScreenshotTests: XCTestCase {
         point(from).press(forDuration: 0.1, thenDragTo: point(to))
     }
 
+    /// Every state of the Next target card, dark and light.
+    @MainActor func testNextTargetCard() {
+        continueAfterFailure = true
+        app = XCUIApplication()
+        for light in [false, true] {
+            prefix = light ? "card-light-" : "card-"
+            app.launchArguments = light ? ["-RepforgeDemo", "-RepforgeLight"] : ["-RepforgeDemo"]
+            openExercise("Triceps Pushdown")
+            shot("up")
+            for state in ["after-1", "after-2", "done"] {
+                guard tap(app.buttons["Log a set"]), tap(app.buttons["Save set"]) else { continue }
+                sleep(6)
+                shot(state)
+            }
+            openExercise("Bench Press")
+            shot("more-reps")
+            if tap(app.buttons["Log a set"]) {
+                for _ in 0..<3 { tap(app.buttons["Decrease repetitions"]) }
+                tap(app.buttons["Save set"])
+                sleep(6)
+                shot("short")
+            }
+        }
+    }
+
+    @MainActor func testGaps() {
+        continueAfterFailure = true
+        app = XCUIApplication()
+        prefix = "gap-"
+        for gap in 0...4 {
+            app.launchArguments = ["-RepforgeDemo", "-cardGap", String(gap)]
+            openExercise("Triceps Pushdown")
+            shot(String(gap))
+        }
+    }
+
     @MainActor func testNewFeatures() {
         continueAfterFailure = true
         prefix = "new-"

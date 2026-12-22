@@ -624,7 +624,7 @@ struct ExerciseMusclesPage: View {
             .toolbar {
                 ToolbarItem(placement: .principal) { Text(exercise.name).font(.system(size: 12)).foregroundStyle(Color.inkText) }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { dismiss() } label: { Image(systemName: "checkmark") }
+                    Button { dismiss() } label: { ConfirmMark() }
                         .buttonStyle(.glassProminent).tint(Theme.green).accessibilityLabel("Done")
                 }
             }

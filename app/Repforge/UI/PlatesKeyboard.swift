@@ -135,7 +135,7 @@ struct PlatesSettingsPage: View {
                         if gym.id != store.defaultId {
                             Button { store.setDefault(gym.id) } label: { Label("Make Default", systemImage: "checkmark.circle") }
                         }
-                        Button(role: .destructive) { pendingDelete = gym } label: { Label("Delete", systemImage: "trash") }
+                        Button(role: .destructive) { pendingDelete = gym } label: { Label("Delete", systemImage: "trash") }.tint(.red)
                     }
                 }
                 Button { editing = PlateGym.blank() } label: {
@@ -169,7 +169,7 @@ struct PlatesGymsSheet: View {
             PlatesSettingsPage()
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button { dismiss() } label: { Image(systemName: "checkmark") }
+                        Button { dismiss() } label: { ConfirmMark() }
                             .buttonStyle(.glassProminent).tint(Theme.green).accessibilityLabel("Done")
                     }
                 }
@@ -266,7 +266,7 @@ struct PlateGymEditor: View {
                     Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Cancel").tint(.primary)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(action: save) { Image(systemName: "checkmark") }
+                    Button(action: save) { ConfirmMark() }
                         .buttonStyle(.glassProminent).tint(Theme.green)
                         .disabled(!canSave)
                         .accessibilityLabel("Save gym")

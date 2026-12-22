@@ -78,7 +78,7 @@ struct WorkoutInfoSheet: View {
                     Button { dismiss() } label: { Image(systemName: "xmark") }.disabled(busy).accessibilityLabel("Cancel").tint(.primary)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button { save() } label: { Image(systemName: "checkmark") }
+                    Button { save() } label: { ConfirmMark() }
                         .buttonStyle(.glassProminent).tint(Theme.green)
                         .disabled(busy || name.trimmingCharacters(in: .whitespaces).isEmpty)
                         .accessibilityLabel("Done")
@@ -449,7 +449,7 @@ struct ExerciseOptionSheet: View {
                         }
                         if option != .about {
                             ToolbarItem(placement: .confirmationAction) {
-                                Button { save() } label: { Image(systemName: "checkmark") }
+                                Button { save() } label: { ConfirmMark() }
                                     .buttonStyle(.glassProminent).tint(Theme.green)
                                     .disabled(busy || !canSave).accessibilityLabel("Save")
                             }
@@ -503,7 +503,7 @@ struct ExerciseOptionSheet: View {
                 if initial?.archivedAt != nil {
                     Button("Restore exercise") { archive() }.disabled(busy)
                 } else {
-                    Button(role: .destructive) { confirming = true } label: { Label("Delete", systemImage: "trash") }.disabled(busy)
+                    Button(role: .destructive) { confirming = true } label: { Label("Delete", systemImage: "trash") }.tint(.red).disabled(busy)
                         // Anchored to the button: on iOS 26 the dialog opens beside it, as in the original.
                         .confirmationDialog("Remove this exercise?", isPresented: $confirming, titleVisibility: .visible) {
                             Button("Confirm removal", role: .destructive) { archive() }
@@ -527,7 +527,7 @@ struct ExerciseOptionSheet: View {
                         }
                         .contentShape(.rect)
                     }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.borderless).tint(.primary)
                     Button { showDefaultRest = true } label: {
                         Image(systemName: "info.circle").foregroundStyle(Theme.green)
                     }
@@ -546,7 +546,7 @@ struct ExerciseOptionSheet: View {
                         if rest == "custom" { Text(clock(seconds)).foregroundStyle(.secondary) }
                     }
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.borderless).tint(.primary)
                 Button { Haptics.selection(); rest = "off" } label: {
                     HStack(spacing: 8) {
                         checkMark(rest == "off")
@@ -554,7 +554,7 @@ struct ExerciseOptionSheet: View {
                         Spacer()
                     }
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.borderless).tint(.primary)
             } header: { Text("Exercise Specific Preference") }
             if rest == "custom" {
                 Section {
@@ -765,7 +765,7 @@ struct ExerciseMusclesSheet: View {
                     Text(app.data.exercise(exerciseId)?.name ?? "Muscles").font(.subheadline).lineLimit(1)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button { save() } label: { Image(systemName: "checkmark") }
+                    Button { save() } label: { ConfirmMark() }
                         .buttonStyle(.glassProminent).tint(Theme.green).disabled(busy).accessibilityLabel("Done")
                 }
             }
