@@ -47,6 +47,130 @@ final class ScreenshotTests: XCTestCase {
         app.swipeDown(velocity: .fast)
     }
 
+    // MARK: Newer screens (rest dial, advice card, About, multisets, next target)
+
+    /// Taps the first visible button whose label contains `text`.
+    @MainActor @discardableResult
+    func tapButton(containing text: String) -> Bool {
+        let matches = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text))
+        guard matches.firstMatch.waitForExistence(timeout: 4) else { return false }
+        for element in matches.allElementsBoundByIndex where element.isHittable { element.tap(); return true }
+        return false
+    }
+
+    /// A fresh start for every group, so one missed tap cannot spoil the next screenshots.
+    @MainActor func openExercise(_ name: String) {
+        app.terminate()
+        app.launch()
+        _ = app.tabBars.firstMatch.waitForExistence(timeout: 20)
+        tap(app.staticTexts["Push"])
+        tap(app.staticTexts[name])
+    }
+
+    @MainActor func openOption(_ name: String) {
+        tap(app.buttons["Exercise options"])
+        tap(app.buttons[name])
+        sleep(1)
+    }
+
+    /// Drags the rest dial's knob between two angles (degrees clockwise from the top).
+    @MainActor func turnDial(from: Double, to: Double) {
+        let dial = app.descendants(matching: .any)["Rest between sets"].firstMatch
+        guard dial.waitForExistence(timeout: 3) else { return }
+        func point(_ degrees: Double) -> XCUICoordinate {
+            let radians = degrees * Double.pi / 180
+            return dial.coordinate(withNormalizedOffset: CGVector(dx: 0.5 + 0.4 * sin(radians), dy: 0.5 - 0.4 * cos(radians)))
+        }
+        point(from).press(forDuration: 0.1, thenDragTo: point(to))
+    }
+
+    @MainActor func testNewFeatures() {
+        continueAfterFailure = true
+        prefix = "new-"
+        app = XCUIApplication()
+        app.launchArguments = ["-RepforgeDemo"]
+
+        openExercise("Triceps Pushdown")
+        shot("next-target-weight-up")
+        openExercise("Bench Press")
+        shot("next-target-more-reps")
+        if tap(app.buttons["Log a set"]) {
+            shot("next-target-entry-sheet")
+            if tap(app.buttons["Save set"]) {
+                shot("session-question")
+                tap(app.buttons["Not Now"])
+                sleep(4)
+                shot("next-target-second-set")
+            }
+        }
+
+        openExercise("Bench Press")
+        if tap(app.buttons["Exercise options"]) { shot("exercise-menu") }
+        for (option, name) in [("Edit Exercise", "edit-exercise"), ("Properties", "properties"), ("Muscles", "muscles"),
+                               ("About Exercise", "about")] {
+            openExercise("Bench Press")
+            openOption(option)
+            shot(name)
+        }
+
+        openExercise("Bench Press")
+        openOption("Interset Rest")
+        shot("rest-default")
+        if tapButton(containing: "Custom") {
+            shot("rest-dial-2min")
+            turnDial(from: 108, to: 30)
+            shot("rest-dial-quick")
+            turnDial(from: 30, to: 80)
+            shot("rest-dial-time-efficient")
+            turnDial(from: 80, to: 200)
+            shot("rest-dial-strength")
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)))
+            shot("rest-advice-card")
+        }
+
+        openExercise("Bench Press")
+        if tap(app.buttons["Multisets"]) {
+            shot("multisets-empty")
+            if tapButton(containing: "Add Multiset") {
+                shot("multiset-templates")
+                if tapButton(containing: "Superset") {
+                    tap(app.buttons["Bench Press"])
+                    tap(app.buttons["Shoulder Press"])
+                    shot("superset-picker")
+                    if tap(app.buttons["Next"]) {
+                        shot("superset-record")
+                        if tap(app.buttons["More for Bench Press"]) {
+                            shot("multiset-card-menu")
+                            if tapButton(containing: "Add Exercise") { shot("multiset-above-below") }
+                        }
+                    }
+                }
+            }
+        }
+
+        openExercise("Bench Press")
+        if tap(app.buttons["Multisets"]) {
+            shot("multisets-list")
+            if tapButton(containing: "Bench Press + Shoulder Press"), tap(app.buttons["Edit Multiset"]) {
+                shot("edit-multiset")
+                app.swipeUp()
+                if tapButton(containing: "Delete Multiset") { shot("delete-multiset-question") }
+            }
+        }
+        for (template, name) in [("Dropset", "dropset-picker"), ("Custom", "new-multiset-form")] {
+            openExercise("Bench Press")
+            if tap(app.buttons["Multisets"]), tapButton(containing: "Add Multiset"), tapButton(containing: template) { shot(name) }
+        }
+
+        app.terminate()
+        app.launch()
+        if tap(app.buttons["Settings"], wait: 20) {
+            app.swipeUp()
+            shot("settings-next-target")
+        }
+    }
+
     @MainActor func testScreens() { runScreens(light: false) }
 
     /// The same walk in light mode (files named "light-..."), to check the light colors.

@@ -151,6 +151,9 @@ struct SettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage(Celebrations.recordKey) private var recordCelebrations = true
     @AppStorage(Sounds.enabledKey) private var sounds = true
+    @AppStorage(NextTarget.enabledKey) private var nextTarget = true
+    @AppStorage(NextTarget.stepLbKey) private var stepLb = NextTarget.defaultStepLb
+    @AppStorage(NextTarget.stepKgKey) private var stepKg = NextTarget.defaultStepKg
     private let plateGyms = PlateGymStore.shared
     @State private var flow = ImportFlow()
     @State private var path: [SettingsPage] = []
@@ -196,6 +199,7 @@ struct SettingsSheet: View {
                         }
                     }
                 }
+                nextTargetSection
                 Section {
                     NavigationLink(value: SettingsPage.help) { iconLabel("Help & Feedback", "questionmark.circle") }
                     NavigationLink(value: SettingsPage.versions) { iconLabel("Version History", "info.circle") }
@@ -219,6 +223,26 @@ struct SettingsSheet: View {
             }
         }
         .interactiveDismissDisabled(flow.isWorking || busy)
+    }
+
+    private var stepChoices: [Double] { app.unit == .lb ? [1, 2.5, 5, 10] : [0.5, 1, 2.5, 5] }
+
+    /// Own feature (NextTarget.swift). Kept on this device only, like Sounds.
+    private var nextTargetSection: some View {
+        Section {
+            Toggle(isOn: $nextTarget) { iconLabel("Next Target", "target") }
+                .tint(Theme.green)
+            if nextTarget {
+                Picker(selection: app.unit == .lb ? $stepLb : $stepKg) {
+                    ForEach(stepChoices, id: \.self) { step in
+                        Text("\(Units.numberString(step)) \(app.unit.rawValue)").tag(step)
+                    }
+                } label: { iconLabel("Weight Step", "plusminus") }
+                .tint(Theme.secondary)
+            }
+        } footer: {
+            Text("Suggests your next set from the exercise’s note in the workout, such as “2 x 8-12”. When every set reaches the top, the weight goes up one step.")
+        }
     }
 
     private func unavailable(_ title: String, _ symbol: String) -> some View {

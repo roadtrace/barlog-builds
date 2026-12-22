@@ -1,0 +1,95 @@
+import Testing
+import Foundation
+@testable import Repforge
+
+/// The rules of the "Next target" plan (2026-12-22), one test per row of its table.
+struct NextTargetTests {
+    private let today = "2026-12-22"
+
+    private func set(_ minute: Int64, _ day: String, _ reps: Int, _ weight: String, _ unit: WeightUnit = .lb) -> SetRecord {
+        SetRecord(id: "s\(minute)", exerciseId: "e", workoutId: nil, sessionId: nil, reps: reps, weightValue: weight, weightUnit: unit,
+                  performedAtMs: minute * 60_000, performedLocalDate: day, timeZoneOffsetMinutes: 0, timeZone: nil,
+                  notes: "", copiedFromSetId: nil, durationSeconds: nil, csvSource: nil, createdAt: 0, updatedAt: 0)
+    }
+
+    private func outcome(_ sets: [SetRecord], note: String = "2 x 8-12reps", unit: WeightUnit = .lb, step: Double = 5,
+                         usesWeight: Bool = true) -> NextTarget.Outcome? {
+        NextTarget.outcome(note: note, sets: sets, today: today, unit: unit, step: step, usesWeight: usesWeight)
+    }
+
+    private func next(_ outcome: NextTarget.Outcome?) -> NextTarget.Target? {
+        if case .next(let target)? = outcome { target } else { nil }
+    }
+
+    @Test func readsTheUsualNotes() {
+        #expect(NextTarget.parse("2 x 8-12reps") == .init(sets: 2, low: 8, high: 12))
+        #expect(NextTarget.parse("3x10") == .init(sets: 3, low: 10, high: 10))
+        #expect(NextTarget.parse("3 sets of 8-12") == .init(sets: 3, low: 8, high: 12))
+        #expect(NextTarget.parse("Slow! 4 × 6 – 8 reps") == .init(sets: 4, low: 6, high: 8))
+        #expect(NextTarget.parse("3x10 slow") == .init(sets: 3, low: 10, high: 10))
+    }
+
+    @Test func ignoresOtherNotes() {
+        for text in ["", "Keep elbows in", "3x30s", "3 x 60 sec", "3x10kg", "8-12 x 3", "3x12-8", "0x10", "12 reps"] {
+            #expect(NextTarget.parse(text) == nil, "\(text)")
+        }
+    }
+
+    @Test func goesUpWhenEverySetReachedTheTop() {
+        let target = next(outcome([set(1, "2026-12-20", 12, "55"), set(2, "2026-12-20", 12, "55")]))
+        #expect(target?.text == "Set 1 of 2: 60 lb × 8")
+        #expect(target?.last == "55 lb × 12, 12")
+    }
+
+    @Test func addsOneRepOtherwise() {
+        let last = [set(1, "2026-12-20", 10, "55"), set(2, "2026-12-20", 9, "55")]
+        #expect(next(outcome(last))?.text == "Set 1 of 2: 55 lb × 11")
+        #expect(next(outcome(last + [set(3, today, 11, "55")]))?.text == "Set 2 of 2: 55 lb × 10")
+    }
+
+    @Test func neverGoesAboveTheTopOfTheRange() {
+        let last = [set(1, "2026-12-20", 12, "55"), set(2, "2026-12-20", 10, "55")]
+        #expect(next(outcome(last))?.reps == 12)
+        #expect(next(outcome(last + [set(3, today, 12, "55")]))?.reps == 11)
+    }
+
+    @Test func aMissingSetStartsAtTheBottomOfTheRange() {
+        let last = [set(1, "2026-12-20", 12, "55")]
+        #expect(next(outcome(last))?.text == "Set 1 of 2: 55 lb × 12")
+        #expect(next(outcome(last + [set(2, today, 12, "55")]))?.text == "Set 2 of 2: 55 lb × 8")
+    }
+
+    @Test func withoutWeightOnlyRepsGoUp() {
+        let last = [set(1, "2026-12-20", 15, "0"), set(2, "2026-12-20", 12, "0")]
+        #expect(next(outcome(last))?.text == "Set 1 of 2: 16 reps")
+        #expect(next(outcome([set(1, "2026-12-20", 12, "55")], usesWeight: false))?.weight == "0")
+    }
+
+    @Test func warmUpsAndOlderDaysDoNotCount() {
+        let sets = [set(1, "2026-12-10", 12, "80"), set(2, "2026-12-20", 15, "30"),
+                    set(3, "2026-12-20", 12, "55"), set(4, "2026-12-20", 12, "55"), set(5, today, 15, "30")]
+        #expect(next(outcome(sets))?.text == "Set 1 of 2: 60 lb × 8")
+    }
+
+    @Test func doneAfterThePlannedSets() {
+        let sets = [set(1, "2026-12-20", 12, "55"), set(2, "2026-12-20", 12, "55"), set(3, today, 8, "60"), set(4, today, 8, "60")]
+        #expect(outcome(sets) == .done)
+    }
+
+    @Test func noTargetWithoutHistoryOrReps() {
+        #expect(outcome([]) == nil)
+        #expect(outcome([set(1, today, 8, "55")]) == nil)
+        #expect(outcome([set(1, "2026-12-20", 0, "0")]) == nil)
+    }
+
+    @Test func roundsToTheStepAndConvertsUnits() {
+        #expect(NextTarget.stepUp(55, step: 5) == 60)
+        #expect(NextTarget.stepUp(55.12, step: 5) == 60)
+        #expect(NextTarget.stepUp(59.5, step: 5) == 65)
+        #expect(NextTarget.stepUp(25, step: 2.5) == 27.5)
+        // 25 kg is 55.1156 lb: shown in the app's unit and rounded up in it.
+        let last = [set(1, "2026-12-20", 12, "25", .kg), set(2, "2026-12-20", 12, "25", .kg)]
+        #expect(next(outcome(last))?.text == "Set 1 of 2: 60 lb × 8")
+        #expect(next(outcome(last, unit: .kg, step: 2.5))?.text == "Set 1 of 2: 27.5 kg × 8")
+    }
+}

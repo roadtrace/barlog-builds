@@ -61,6 +61,10 @@ struct HistoryView: View {
                         Text("Archived · History is preserved. Restore from Manage or Exercise options to log again.")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
+                    if !archived, let target = data.nextTarget(exerciseId: exerciseId, workoutId: workoutId, unit: unit) {
+                        NextTargetRow(outcome: target)
+                            .listRowBackground(Color.clear).listRowSeparator(.hidden)
+                    }
                     ForEach(days, id: \.self) { day in
                         let daySets = exercise.setOrder == "newest" ? Array(groups[day]!.reversed()) : groups[day]!
                         Section {
@@ -204,6 +208,26 @@ struct HistoryView: View {
             do { try await app.remove("Set deleted") { d, _ in try d.deleteSet(set.id, expected: set) } }
             catch { app.show(error.localizedDescription) }
         }
+    }
+}
+
+/// "Set 1 of 2: 60 lb × 8" with last time's sets below, in grey (NextTarget.swift).
+private struct NextTargetRow: View {
+    let outcome: NextTarget.Outcome
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            switch outcome {
+            case .next(let target):
+                Text(target.text).font(.subheadline.weight(.semibold))
+                Text("Last time: \(target.last)").font(.footnote)
+            case .done:
+                Text("Target done").font(.subheadline.weight(.semibold))
+            }
+        }
+        .foregroundStyle(.secondary)
+        .monospacedDigit()
+        .accessibilityElement(children: .combine)
     }
 }
 
