@@ -398,7 +398,7 @@ struct SessionAccessory: View {
                 Button { finish(session) } label: { Image(systemName: "xmark") }
                     .accessibilityLabel("Finish session")
                     .contextMenu {
-                        Button(role: .destructive) { discard = true } label: { Label("Discard Session", systemImage: "trash") }.tint(.red)
+                        Button(role: .destructive) { discard = true } label: { DeleteLabel(title: "Discard Session") }
                     }
                     .accessibilityAction(named: "Discard session") { discard = true }
             }
@@ -532,7 +532,7 @@ struct SessionEditor: View {
                 }
                 if original != nil {
                     Section {
-                        Button(role: .destructive) { confirming = true } label: { Label("Delete", systemImage: "trash") }.tint(.red).disabled(busy)
+                        Button(role: .destructive) { confirming = true } label: { DeleteLabel(title: "Delete") }.disabled(busy)
                             // Anchored to the button: on iOS 26 the dialog opens beside it, as in the original.
                             .tint(Theme.green)  // The page stays green; the popup's own buttons are white.
                             .confirmationDialog("Delete this session?", isPresented: $confirming, titleVisibility: .visible) {

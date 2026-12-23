@@ -963,7 +963,7 @@ private struct MultisetSettings: View {
 
                 if !isNew {
                     Section {
-                        Button(role: .destructive) { confirmDelete = true } label: { Label("Delete Multiset", systemImage: "trash") }.tint(.red)
+                        Button(role: .destructive) { confirmDelete = true } label: { DeleteLabel(title: "Delete Multiset") }
                             // Anchored to the button: on iOS 26 the dialog opens beside it, as in the original.
                             .tint(Theme.green)  // The page stays green; the popup's own buttons are white.
                             .confirmationDialog("Delete Multiset?", isPresented: $confirmDelete, titleVisibility: .visible) {

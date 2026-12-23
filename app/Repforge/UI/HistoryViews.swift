@@ -218,7 +218,20 @@ struct HistoryView: View {
 
 /// The next set to aim for (NextTarget.swift): big numbers, what it adds, one line, and a bar with one part per set.
 private struct NextTargetCard: View {
+    @Environment(\.colorScheme) private var colorScheme
     let outcome: NextTarget.Outcome
+
+    /// Richer green at the top left, fading to the bottom right; softer in light mode.
+    private var cardFill: LinearGradient {
+        let strong = colorScheme == .dark ? 0.36 : 0.26, weak = colorScheme == .dark ? 0.10 : 0.08
+        return LinearGradient(colors: [Theme.green.opacity(strong), Theme.green.opacity(weak)],
+                              startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
+    private var badgeFill: LinearGradient {
+        LinearGradient(colors: [Theme.green.mix(with: .white, by: 0.35), Theme.green.mix(with: .black, by: 0.08)],
+                       startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
 
     var body: some View {
         switch outcome {
@@ -244,9 +257,14 @@ private struct NextTargetCard: View {
                 Text(headline).font(.system(size: 32, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
                 Spacer(minLength: 4)
                 if let gain {
-                    Text(gain).font(.footnote.weight(.bold)).foregroundStyle(.black).lineLimit(1).fixedSize()
-                        .padding(.horizontal, 10).padding(.vertical, 4)
-                        .background(Theme.green, in: .capsule)
+                    HStack(spacing: 5) {
+                        TradeUpIcon().stroke(style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+                            .frame(width: 14, height: 7)
+                        Text(gain).font(.footnote.weight(.bold)).lineLimit(1).fixedSize()
+                    }
+                    .foregroundStyle(.black)
+                    .padding(.horizontal, 10).padding(.vertical, 4)
+                    .background(badgeFill, in: .capsule)
                 }
             }
             .padding(.top, 4)
@@ -261,7 +279,7 @@ private struct NextTargetCard: View {
         }
         .monospacedDigit()
         .padding(16)
-        .background(Theme.green.opacity(0.14), in: .rect(cornerRadius: 22))
+        .background(cardFill, in: .rect(cornerRadius: 22))
         .overlay { RoundedRectangle(cornerRadius: 22).strokeBorder(Theme.green.opacity(0.45), lineWidth: 1) }
         .accessibilityElement(children: .combine)
     }
@@ -571,7 +589,7 @@ private struct SetEditor: View {
                 .font(.footnote)
             }
             Section {
-                Button(role: .destructive) { confirming = true } label: { Label("Delete", systemImage: "trash") }.tint(.red).disabled(busy)
+                Button(role: .destructive) { confirming = true } label: { DeleteLabel(title: "Delete") }.disabled(busy)
                     // Anchored to the button: on iOS 26 the dialog opens beside it, as in the original.
                     .tint(Theme.green)  // The page stays green; the popup's own buttons are white.
                     .confirmationDialog("Delete this set?", isPresented: $confirming, titleVisibility: .visible) {

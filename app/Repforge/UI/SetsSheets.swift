@@ -505,7 +505,7 @@ struct ExerciseOptionSheet: View {
                 if initial?.archivedAt != nil {
                     Button("Restore exercise") { archive() }.disabled(busy)
                 } else {
-                    Button(role: .destructive) { confirming = true } label: { Label("Delete", systemImage: "trash") }.tint(.red).disabled(busy)
+                    Button(role: .destructive) { confirming = true } label: { DeleteLabel(title: "Delete") }.disabled(busy)
                         // Anchored to the button: on iOS 26 the dialog opens beside it, as in the original.
                         .tint(Theme.green)  // The page stays green; the popup's own buttons are white.
                         .confirmationDialog("Remove this exercise?", isPresented: $confirming, titleVisibility: .visible) {

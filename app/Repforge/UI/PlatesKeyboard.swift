@@ -135,7 +135,7 @@ struct PlatesSettingsPage: View {
                         if gym.id != store.defaultId {
                             Button { store.setDefault(gym.id) } label: { Label("Make Default", systemImage: "checkmark.circle") }
                         }
-                        Button(role: .destructive) { pendingDelete = gym } label: { Label("Delete", systemImage: "trash") }.tint(.red)
+                        Button(role: .destructive) { pendingDelete = gym } label: { DeleteLabel(title: "Delete") }
                     }
                 }
                 Button { editing = PlateGym.blank() } label: {
