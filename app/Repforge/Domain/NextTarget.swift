@@ -2,9 +2,11 @@ import Foundation
 
 /// "Next target": what to lift for the next set, from the exercise's note in the workout ("2 x 8-12reps")
 /// and the sets of the last earlier day. Own feature, not in the original app.
-/// - Only sets at that day's heaviest weight count, so warm-ups are ignored.
-/// - Every planned set reached the top of the range: one weight step up, reps back to the bottom.
-/// - Otherwise: same weight, one more rep per set, never above the top.
+/// - Last time's working sets are its heaviest planned number of sets, at 80% or more of the day's heaviest weight,
+///   so warm-ups are ignored. Each one gets its own target: the second set may be heavier (or lighter) than the first.
+/// - A set that reached the top of the reps goes up one weight step, reps back to the bottom. Sets with the same
+///   weight go up together, only when all of them reached the top.
+/// - Otherwise: same weight, one more rep, never above the top.
 /// - Without weight: one more rep per set, no upper limit.
 enum NextTarget {
     struct Plan: Equatable { var sets: Int; var low: Int; var high: Int }
@@ -90,61 +92,70 @@ enum NextTarget {
         func kg(_ s: SetRecord) -> Double { usesWeight ? Progress.kg(s) : 0 }
         // Imported weights carry rounding differences between kg and lb.
         let tolerance = 0.02
+        func sameWeight(_ a: SetRecord, _ b: SetRecord) -> Bool { abs(kg(a) - kg(b)) <= tolerance }
+
         let lastSets = counted.filter { $0.performedLocalDate == lastDay }
         let heaviest = lastSets.map { kg($0) }.max() ?? 0
-        let top = lastSets.filter { kg($0) >= heaviest - tolerance }
-        guard let first = top.first else { return nil }
+        // The heaviest sets, the earlier one first when equal; then back in the order they were done.
+        let working = lastSets.filter { kg($0) >= heaviest * 0.8 }
+            .sorted { sameWeight($0, $1) ? Progress.ordered($0, $1) : kg($0) > kg($1) }
+            .prefix(plan.sets).sorted(by: Progress.ordered)
+        guard let lastWorking = working.last else { return nil }
 
-        let lastWeight = heaviest > 0 ? Units.convert(first.weightValue, from: first.weightUnit, to: unit) : "0"
-        let goesUp = heaviest > 0 && top.count >= plan.sets && top.prefix(plan.sets).allSatisfy { $0.reps >= plan.high }
-        let weight = goesUp
-            ? Units.numberString(Units.rounded(stepUp(Double(lastWeight) ?? 0, step: step), places: 4)) : lastWeight
+        let slots: [Slot] = (0..<plan.sets).map { index in
+            let source = index < working.count ? working[index] : lastWorking
+            let weight = kg(source) > 0 ? Units.convert(source.weightValue, from: source.weightUnit, to: unit) : "0"
+            let isWeighted = heaviest > 0
+            // A set that was not done last time: the last working weight, bottom reps.
+            guard index < working.count else { return Slot(weight: weight, reps: plan.low, before: nil, gain: nil, up: false) }
+            let up = isWeighted && working.count == plan.sets
+                && working.filter { sameWeight($0, source) }.allSatisfy { $0.reps >= plan.high }
+            if up {
+                let last = Double(weight) ?? 0
+                let heavier = Units.rounded(stepUp(last, step: step), places: 4)
+                return Slot(weight: Units.numberString(heavier), reps: plan.low, before: source.reps,
+                            gain: "+\(Units.numberString(Units.rounded(heavier - last, places: 2))) \(unit.rawValue)", up: true)
+            }
+            let reps = isWeighted ? min(source.reps + 1, plan.high) : source.reps + 1
+            return Slot(weight: weight, reps: reps, before: source.reps,
+                        gain: reps > source.reps ? "+\(reps - source.reps) rep" : nil, up: false)
+        }
 
-        let targetKg = (Double(weight) ?? 0) * (unit == .lb ? Units.kilogramsPerPound : 1)
-        let doneToday = counted.filter { $0.performedLocalDate == today && kg($0) >= targetKg - tolerance }
-
-        /// Reps for planned set `index` (from 0).
-        func reps(_ index: Int) -> Int {
-            if goesUp || index >= top.count { return plan.low }
-            return heaviest > 0 ? min(top[index].reps + 1, plan.high) : top[index].reps + 1
+        func slotKg(_ slot: Slot) -> Double { (Double(slot.weight) ?? 0) * (unit == .lb ? Units.kilogramsPerPound : 1) }
+        // Today's working sets: anything from the lightest target up. Lighter sets are warm-ups.
+        let lightest = slots.map { slotKg($0) }.min() ?? 0
+        let doneToday = counted.filter { $0.performedLocalDate == today && kg($0) >= lightest - tolerance }
+        func met(_ index: Int) -> Bool {
+            doneToday[index].reps >= slots[index].reps && kg(doneToday[index]) >= slotKg(slots[index]) - tolerance
         }
 
         if doneToday.count >= plan.sets {
-            let met = (0..<plan.sets).allSatisfy { doneToday[$0].reps >= reps($0) }
             // The same rules, seen from a later day: today's sets become "last time".
             var message = "See you next time."
             if case .next(let later)? = outcome(note: note, sets: sets, today: "9999-12-31", unit: unit, step: step, usesWeight: usesWeight) {
                 message = "Next time, aim for \(later.headline)."
             }
-            return .done(Finish(of: plan.sets, met: met, message: message))
+            return .done(Finish(of: plan.sets, met: (0..<plan.sets).allSatisfy { met($0) }, message: message))
         }
 
         let index = doneToday.count
-        let target = reps(index)
-        let before = goesUp || index >= top.count ? nil : top[index].reps
-        var gain: String?
-        if goesUp {
-            let added = Units.rounded((Double(weight) ?? 0) - (Double(lastWeight) ?? 0), places: 2)
-            gain = "+\(Units.numberString(added)) \(unit.rawValue)"
-        } else if let before, target > before {
-            gain = "+\(target - before) rep"
-        }
-
+        let slot = slots[index]
         let message: String
         if index > 0 {
-            message = doneToday[index - 1].reps >= reps(index - 1)
-                ? "\(ordinal(index)) done. \(count(plan.sets - index)) to go."
-                : "Set saved. Go for \(target) on this one."
-        } else if goesUp {
-            message = "You hit the top on every set. Time to go up."
-        } else if let before {
-            message = target > before ? "Last time you did \(before). Go for \(target)."
-                : target == before ? "Last time you did \(before). Do \(target) again." : "Go for \(target)."
+            message = met(index - 1) ? "\(ordinal(index)) done. \(count(plan.sets - index)) to go."
+                : "Set saved. Go for \(slot.reps) on this one."
+        } else if slot.up, let before = slot.before {
+            message = slots.allSatisfy { $0.up } ? "You hit the top on every set. Time to go up." : "You did \(before) last time. Time to go up."
+        } else if let before = slot.before, slot.reps >= before {
+            message = slot.reps > before ? "Last time you did \(before). Go for \(slot.reps)." : "Last time you did \(before). Do \(before) again."
         } else {
-            message = "Go for \(target)."
+            message = "Go for \(slot.reps)."
         }
-        return .next(Target(set: index + 1, of: plan.sets, weight: weight, unit: unit, reps: target, gain: gain, message: message))
+        return .next(Target(set: index + 1, of: plan.sets, weight: slot.weight, unit: unit, reps: slot.reps, gain: slot.gain, message: message))
     }
+
+    /// The target of one planned set. `before` is last time's reps; nil when that set was not done.
+    private struct Slot { var weight: String; var reps: Int; var before: Int?; var gain: String?; var up: Bool }
 
     private static func ordinal(_ n: Int) -> String {
         let words = ["First", "Second", "Third", "Fourth", "Fifth"]
