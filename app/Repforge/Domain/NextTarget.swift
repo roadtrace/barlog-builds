@@ -38,6 +38,16 @@ enum NextTarget {
     static let stepKgKey = "nextTarget.stepKg"
     static let defaultStepLb = 5.0
     static let defaultStepKg = 2.5
+    static let setsKey = "nextTarget.sets"
+    static let repsKey = "nextTarget.reps"
+    /// The user trains with 2 working sets (2026-12-23); used when an exercise has no readable note.
+    static let defaultSets = 2
+    static let defaultReps = "8-12"
+    static let repRanges = ["5-8", "6-10", "8-12", "10-15", "12-20"]
+    static var defaultNote: String {
+        let sets = UserDefaults.standard.object(forKey: setsKey) as? Int ?? defaultSets
+        return "\(sets) x \(UserDefaults.standard.string(forKey: repsKey) ?? defaultReps)"
+    }
     static var enabled: Bool { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
     static func step(_ unit: WeightUnit) -> Double {
         let stored = UserDefaults.standard.object(forKey: unit == .lb ? stepLbKey : stepKgKey) as? Double
@@ -58,6 +68,11 @@ enum NextTarget {
         let high = match.output.3.flatMap { Int($0) } ?? low
         guard (1...20).contains(sets), low >= 1, high >= low else { return nil }
         return Plan(sets: sets, low: low, high: high)
+    }
+
+    /// A note with sets and reps wins. An empty note, or one with other text ("Keep elbows in"), gets the default.
+    static func plannedNote(_ written: String, fallback: String) -> String {
+        parse(written) == nil ? fallback : written
     }
 
     /// The next multiple of `step` that is at least half a step heavier: 55 -> 60, 55.12 -> 60, 59.5 -> 65.
@@ -149,8 +164,7 @@ extension BackupData {
         guard NextTarget.enabled, let record = self.exercise(exerciseId), record.trackedMetrics?.reps != false else { return nil }
         let member = workoutExercises.first(where: { $0.workoutId == workoutId && $0.exerciseId == exerciseId })
         let note = workoutId == nil ? record.defaultPrescriptionText : (member?.prescriptionText ?? "")
-        guard !note.isEmpty else { return nil }
-        return NextTarget.outcome(note: note, sets: sets.filter { $0.exerciseId == exerciseId },
+        return NextTarget.outcome(note: NextTarget.plannedNote(note, fallback: NextTarget.defaultNote), sets: sets.filter { $0.exerciseId == exerciseId },
                                   today: Dates.localDate(ms: Dates.now()), unit: unit, step: NextTarget.step(unit),
                                   usesWeight: record.trackedMetrics?.weight != false)
     }

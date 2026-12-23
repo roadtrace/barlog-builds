@@ -100,6 +100,8 @@ final class ScreenshotTests: XCTestCase {
         for light in [false, true] {
             prefix = light ? "card-light-" : "card-"
             app.launchArguments = light ? ["-RepforgeDemo", "-RepforgeLight"] : ["-RepforgeDemo"]
+            openExercise("Shoulder Press")
+            shot("two-sets-no-note")
             openExercise("Triceps Pushdown")
             shot("up")
             for state in ["after-1", "after-2", "done"] {

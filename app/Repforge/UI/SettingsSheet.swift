@@ -154,6 +154,8 @@ struct SettingsSheet: View {
     @AppStorage(NextTarget.enabledKey) private var nextTarget = true
     @AppStorage(NextTarget.stepLbKey) private var stepLb = NextTarget.defaultStepLb
     @AppStorage(NextTarget.stepKgKey) private var stepKg = NextTarget.defaultStepKg
+    @AppStorage(NextTarget.setsKey) private var targetSets = NextTarget.defaultSets
+    @AppStorage(NextTarget.repsKey) private var targetReps = NextTarget.defaultReps
     private let plateGyms = PlateGymStore.shared
     @State private var flow = ImportFlow()
     @State private var path: [SettingsPage] = []
@@ -233,6 +235,14 @@ struct SettingsSheet: View {
             Toggle(isOn: $nextTarget) { iconLabel("Next Target", "target") }
                 .tint(Theme.green)
             if nextTarget {
+                Picker(selection: $targetSets) {
+                    ForEach(1...6, id: \.self) { Text("\($0)").tag($0) }
+                } label: { iconLabel("Working Sets", "square.stack.3d.up") }
+                .tint(Theme.secondary)
+                Picker(selection: $targetReps) {
+                    ForEach(NextTarget.repRanges, id: \.self) { Text($0).tag($0) }
+                } label: { iconLabel("Reps", "number") }
+                .tint(Theme.secondary)
                 Picker(selection: app.unit == .lb ? $stepLb : $stepKg) {
                     ForEach(stepChoices, id: \.self) { step in
                         Text("\(Units.numberString(step)) \(app.unit.rawValue)").tag(step)
@@ -241,7 +251,7 @@ struct SettingsSheet: View {
                 .tint(Theme.secondary)
             }
         } footer: {
-            Text("Suggests your next set from the exercise’s note in the workout, such as “2 x 8-12”. When every set reaches the top, the weight goes up one step.")
+            Text("Suggests your next set. When every working set reaches the top of the reps, the weight goes up one step. Lighter warm-up sets don’t count. A note in the workout, such as “3 x 5-8”, is used instead of these sets and reps.")
         }
     }
 

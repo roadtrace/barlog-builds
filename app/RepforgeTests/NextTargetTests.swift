@@ -35,6 +35,21 @@ struct NextTargetTests {
         }
     }
 
+    @Test func theDefaultIsUsedOnlyWithoutAReadableNote() {
+        #expect(NextTarget.plannedNote("", fallback: "2 x 8-12") == "2 x 8-12")
+        #expect(NextTarget.plannedNote("Keep elbows in", fallback: "2 x 8-12") == "2 x 8-12")
+        #expect(NextTarget.plannedNote("3 x 5-8", fallback: "2 x 8-12") == "3 x 5-8")
+        #expect(NextTarget.parse("\(NextTarget.defaultSets) x \(NextTarget.defaultReps)") == .init(sets: 2, low: 8, high: 12))
+        for range in NextTarget.repRanges { #expect(NextTarget.parse("2 x \(range)") != nil) }
+    }
+
+    @Test func twoWorkingSetsWithWarmUps() {
+        // Two warm-ups, then two working sets at the top: up. Today's warm-up does not fill the bar.
+        let last = [set(1, "2026-12-20", 12, "20"), set(2, "2026-12-20", 10, "40"),
+                    set(3, "2026-12-20", 12, "55"), set(4, "2026-12-20", 12, "55")]
+        #expect(next(outcome(last + [set(5, today, 12, "30")], note: "2 x 8-12"))?.short == "Set 1 of 2: 60 lb × 8")
+    }
+
     @Test func goesUpWhenEverySetReachedTheTop() {
         let target = next(outcome([set(1, "2026-12-20", 12, "55"), set(2, "2026-12-20", 12, "55")]))
         #expect(target?.short == "Set 1 of 2: 60 lb × 8")
