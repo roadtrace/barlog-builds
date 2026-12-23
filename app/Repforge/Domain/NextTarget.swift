@@ -28,8 +28,8 @@ enum NextTarget {
         }
     }
 
-    /// All planned sets are saved. `met` is true when every one reached its target.
-    struct Finish: Equatable { var of: Int; var met: Bool; var message: String }
+    /// All planned sets are saved. `met` is true when every one reached its target; `extra` counts sets beyond the plan.
+    struct Finish: Equatable { var of: Int; var met: Bool; var message: String; var extra = 0 }
 
     enum Outcome: Equatable { case next(Target), done(Finish) }
 
@@ -135,7 +135,8 @@ enum NextTarget {
             if case .next(let later)? = outcome(note: note, sets: sets, today: "9999-12-31", unit: unit, step: step, usesWeight: usesWeight) {
                 message = "Next time, aim for \(later.headline)."
             }
-            return .done(Finish(of: plan.sets, met: (0..<plan.sets).allSatisfy { met($0) }, message: message))
+            return .done(Finish(of: plan.sets, met: (0..<plan.sets).allSatisfy { met($0) }, message: message,
+                                extra: doneToday.count - plan.sets))
         }
 
         let index = doneToday.count

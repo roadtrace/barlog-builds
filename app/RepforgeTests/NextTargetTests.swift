@@ -64,6 +64,17 @@ struct NextTargetTests {
             == .done(.init(of: 2, met: false, message: "Next time, aim for 55 lb × 12.")))
     }
 
+    @Test func aThirdSetIsABonus() {
+        let last = [set(1, "2026-12-20", 10, "55"), set(2, "2026-12-20", 9, "55")]
+        let planned = last + [set(3, today, 11, "55"), set(4, today, 10, "55")]
+        #expect(outcome(planned) == .done(.init(of: 2, met: true, message: "Next time, aim for 55 lb × 12.")))
+        // Fewer reps on the bonus set change neither "met" nor the next target.
+        let bonus = planned + [set(5, today, 6, "55")]
+        #expect(outcome(bonus) == .done(.init(of: 2, met: true, message: "Next time, aim for 55 lb × 12.", extra: 1)))
+        // A light set afterwards is not a bonus set.
+        #expect(outcome(bonus + [set(6, today, 15, "30")]) == outcome(bonus))
+    }
+
     @Test func setsWithDifferentWeightsGoUpOnTheirOwn() {
         let first = next(outcome([set(1, "2026-12-20", 12, "55"), set(2, "2026-12-20", 8, "60")]))
         #expect(first?.short == "Set 1 of 2: 60 lb × 8")

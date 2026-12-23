@@ -102,6 +102,11 @@ final class ScreenshotTests: XCTestCase {
             app.launchArguments = light ? ["-RepforgeDemo", "-RepforgeLight"] : ["-RepforgeDemo"]
             openExercise("Shoulder Press")
             shot("two-sets-no-note")
+            for state in ["two-sets-1", "two-sets-done", "bonus-1", "bonus-2"] {
+                guard tap(app.buttons["Log a set"]), tap(app.buttons["Save set"]) else { continue }
+                closeSessionQuestion(shotName: nil)
+                shot(state)
+            }
             openExercise("Triceps Pushdown")
             shot("up")
             for state in ["after-1", "after-2", "done"] {

@@ -219,6 +219,7 @@ struct HistoryView: View {
 /// The next set to aim for (NextTarget.swift): big numbers, what it adds, one line, and a bar with one part per set.
 private struct NextTargetCard: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let outcome: NextTarget.Outcome
 
     /// Richer green at the top left, fading to the bottom right; softer in light mode.
@@ -233,55 +234,94 @@ private struct NextTargetCard: View {
                        startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 
-    var body: some View {
+    /// What the card shows. One view draws every state, so the bar can animate from one state to the next.
+    private struct Face {
+        var title: String, symbol: String, progress: String, headline: String, gain: String?, message: String
+        var done: Int, planned: Int
+        var extra = 0
+        var finished = false
+    }
+
+    private var face: Face {
         switch outcome {
         case .next(let target):
-            card(title: "Next target", symbol: "target", progress: "Set \(target.set) of \(target.of)", headline: target.headline,
-                 gain: target.gain, message: target.message, done: target.set - 1, of: target.of)
+            return Face(title: "Next target", symbol: "target", progress: "Set \(target.set) of \(target.of)",
+                        headline: target.headline, gain: target.gain, message: target.message, done: target.set - 1, planned: target.of)
+        case .done(let finish) where finish.extra > 0:
+            return Face(title: "Bonus", symbol: "flame.fill", progress: "\(finish.of) + \(finish.extra) sets",
+                        headline: finish.extra == 1 ? "Bonus set done" : "\(finish.extra) bonus sets done", gain: nil, message: finish.message,
+                        done: finish.of, planned: finish.of, extra: finish.extra, finished: true)
         case .done(let finish):
-            card(title: finish.met ? "Target done" : "Sets done", symbol: "checkmark.circle.fill", progress: "\(finish.of) of \(finish.of)",
-                 headline: finish.met ? "All sets done" : "All sets saved", gain: nil, message: finish.message, done: finish.of, of: finish.of)
+            return Face(title: finish.met ? "Target done" : "Sets done", symbol: "checkmark.circle.fill",
+                        progress: "\(finish.of) of \(finish.of)", headline: finish.met ? "All sets done" : "All sets saved",
+                        gain: nil, message: finish.message, done: finish.of, planned: finish.of, finished: true)
         }
     }
 
-    private func card(title: String, symbol: String, progress: String, headline: String, gain: String?, message: String,
-                      done: Int, of: Int) -> some View {
+    var body: some View {
+        let face = face
+        // A short pulse for the last planned set and for every bonus set.
+        let pulse = face.finished ? 1 + face.extra : 0
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                HStack(spacing: 5) { Image(systemName: symbol); Text(title) }.foregroundStyle(Theme.green)
+                HStack(spacing: 5) {
+                    Image(systemName: face.symbol).symbolEffect(.bounce, value: pulse)
+                    Text(face.title)
+                }
+                .foregroundStyle(Theme.green)
                 Spacer(minLength: 8)
-                Text(progress).foregroundStyle(.secondary)
+                Text(face.progress).foregroundStyle(.secondary)
             }
             .font(.footnote.weight(.semibold))
             HStack(spacing: 10) {
-                Text(headline).font(.system(size: 32, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
+                Text(face.headline).font(.system(size: 32, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
                 Spacer(minLength: 4)
-                if let gain {
-                    HStack(spacing: 5) {
-                        TradeUpIcon().stroke(style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
-                            .frame(width: 14, height: 7)
-                        Text(gain).font(.footnote.weight(.bold)).lineLimit(1).fixedSize()
-                    }
-                    .foregroundStyle(.black)
-                    .padding(.horizontal, 10).padding(.vertical, 4)
-                    .background(badgeFill, in: .capsule)
-                }
+                if let gain = face.gain { badge(gain) }
             }
             .padding(.top, 4)
-            Text(message).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 6) {
-                ForEach(0..<of, id: \.self) { part in
-                    Capsule().fill(part < done ? Theme.green : Color.ink(0.16)).frame(height: 6)
-                }
-            }
-            .padding(.top, 12)
-            .animation(.snappy, value: done)
+            Text(face.message).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            bar(face)
+                .padding(.vertical, -2)  // The bar's row is 10 pt high for bonus parts; the card keeps its 6 pt spacing.
+                .padding(.top, 12)
         }
         .monospacedDigit()
         .padding(16)
         .background(cardFill, in: .rect(cornerRadius: 22))
-        .overlay { RoundedRectangle(cornerRadius: 22).strokeBorder(Theme.green.opacity(0.45), lineWidth: 1) }
+        .overlay {
+            RoundedRectangle(cornerRadius: 22)
+                .strokeBorder(Theme.green.opacity(face.extra > 0 ? 0.9 : 0.45), lineWidth: face.extra > 0 ? 1.5 : 1)
+        }
+        .phaseAnimator([1.0, 1.03, 1.0], trigger: pulse) { card, scale in
+            card.scaleEffect(reduceMotion ? 1 : scale)
+        } animation: { _ in .spring(duration: 0.28, bounce: 0.4) }
         .accessibilityElement(children: .combine)
+    }
+
+    private func badge(_ gain: String) -> some View {
+        HStack(spacing: 5) {
+            TradeUpIcon().stroke(style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+                .frame(width: 14, height: 7)
+            Text(gain).font(.footnote.weight(.bold)).lineLimit(1).fixedSize()
+        }
+        .foregroundStyle(.black)
+        .padding(.horizontal, 10).padding(.vertical, 4)
+        .background(badgeFill, in: .capsule)
+    }
+
+    /// One part per planned set; a bonus set adds a taller, brighter part and the others make room for it.
+    private func bar(_ face: Face) -> some View {
+        HStack(spacing: 6) {
+            ForEach(0..<(face.planned + face.extra), id: \.self) { part in
+                if part < face.planned {
+                    Capsule().fill(part < face.done ? Theme.green : Color.ink(0.16)).frame(height: 6)
+                } else {
+                    Capsule().fill(badgeFill).frame(height: 10)
+                        .transition(reduceMotion ? AnyTransition.opacity : AnyTransition.scale(scale: 0, anchor: .trailing).combined(with: .opacity))
+                }
+            }
+        }
+        .frame(height: 10)
+        .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.35), value: face.done + face.extra)
     }
 }
 
