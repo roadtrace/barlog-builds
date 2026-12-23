@@ -105,7 +105,7 @@ jobs:
             -derivedDataPath "$PWD/app-build/DerivedDataTest" \
             -resultBundlePath "$PWD/app-build/screens.xcresult" \
             -only-testing:RepforgeUITests/ScreenshotTests/testNextTargetCard \
-            -only-testing:RepforgeUITests/ScreenshotTests/testGaps \
+            -only-testing:RepforgeUITests/ScreenshotTests/testNewFeatures \
             | tee app-build/xcodebuild-screens.log
           if [ -z "$(ls app-build/screenshots 2>/dev/null)" ]; then
             xcrun xcresulttool export attachments --path app-build/screens.xcresult --output-path app-build/screenshots || true

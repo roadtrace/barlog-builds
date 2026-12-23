@@ -226,11 +226,13 @@ struct BodyTab: View {
         .sheet(isPresented: $settings) { RecoverySheet() }
         .sheet(item: $assignMuscle) { BodyAssignmentSheet(muscleId: $0.id, exerciseId: nil) }
         .sheet(isPresented: $unassignedSheet) { UnassignedView().presentationDetents([.large]) }
+        .tint(Theme.green)  // The page stays green; the popup's own buttons are white.
         .alert("Add Custom Muscle", isPresented: $adding) {
             TextField("Muscle name", text: $newName)
             Button("Cancel", role: .cancel) {}
             Button("Add") { addMuscle() }.disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty || busy)
         }
+        .tint(.primary)
     }
 
     private struct Row: Identifiable { let id: String; let name: String; let index: Int; let status: Anatomy.Status; var color: Color? }
@@ -628,11 +630,13 @@ struct ExerciseMusclesPage: View {
                         .buttonStyle(.glassProminent).tint(Theme.green).accessibilityLabel("Done")
                 }
             }
+            .tint(Theme.green)  // The page stays green; the popup's own buttons are white.
             .alert("Add Custom Muscle", isPresented: $adding) {
                 TextField("Muscle name", text: $newName)
                 Button("Cancel", role: .cancel) {}
                 Button("Add") { addMuscle() }.disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty || busy)
             }
+            .tint(.primary)
         } else {
             ContentUnavailableView("Exercise not found", systemImage: "questionmark")
         }
@@ -881,10 +885,12 @@ private struct WeightEntrySheet: View {
                 if entry != nil {
                     Section { Button("Delete weight", role: .destructive) { confirming = true }.disabled(busy) }
                         // Anchored to the button: on iOS 26 the dialog opens beside it, as in the original.
+                        .tint(Theme.green)  // The page stays green; the popup's own buttons are white.
                         .confirmationDialog("Delete this weight entry?", isPresented: $confirming, titleVisibility: .visible) {
                             Button("Delete weight permanently", role: .destructive) { remove() }
                             Button("Keep weight", role: .cancel) {}
                         }
+                        .tint(.primary)
                 }
                 if let error { ErrorText(text: error) }
             }

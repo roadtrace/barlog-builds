@@ -84,6 +84,15 @@ final class ScreenshotTests: XCTestCase {
         point(from).press(forDuration: 0.1, thenDragTo: point(to))
     }
 
+    /// Saving a set without a session asks to start one; "Not Now" closes it. Then the banners get time to leave.
+    @MainActor func closeSessionQuestion(shotName: String?) {
+        if app.buttons["Not Now"].waitForExistence(timeout: 10) {
+            if let shotName { shot(shotName) }
+            tap(app.buttons["Not Now"])
+        }
+        sleep(5)
+    }
+
     /// Every state of the Next target card, dark and light.
     @MainActor func testNextTargetCard() {
         continueAfterFailure = true
@@ -91,11 +100,18 @@ final class ScreenshotTests: XCTestCase {
         for light in [false, true] {
             prefix = light ? "card-light-" : "card-"
             app.launchArguments = light ? ["-RepforgeDemo", "-RepforgeLight"] : ["-RepforgeDemo"]
+            openExercise("Shoulder Press")
+            shot("two-sets-no-note")
+            for state in ["two-sets-1", "two-sets-done", "bonus-1", "bonus-2"] {
+                guard tap(app.buttons["Log a set"]), tap(app.buttons["Save set"]) else { continue }
+                closeSessionQuestion(shotName: nil)
+                shot(state)
+            }
             openExercise("Triceps Pushdown")
             shot("up")
             for state in ["after-1", "after-2", "done"] {
                 guard tap(app.buttons["Log a set"]), tap(app.buttons["Save set"]) else { continue }
-                sleep(6)
+                closeSessionQuestion(shotName: state == "after-1" ? "session-question" : nil)
                 shot(state)
             }
             openExercise("Bench Press")
@@ -103,20 +119,11 @@ final class ScreenshotTests: XCTestCase {
             if tap(app.buttons["Log a set"]) {
                 for _ in 0..<3 { tap(app.buttons["Decrease repetitions"]) }
                 tap(app.buttons["Save set"])
-                sleep(6)
+                closeSessionQuestion(shotName: nil)
                 shot("short")
             }
-        }
-    }
-
-    @MainActor func testGaps() {
-        continueAfterFailure = true
-        app = XCUIApplication()
-        prefix = "gap-"
-        for gap in 0...4 {
-            app.launchArguments = ["-RepforgeDemo", "-cardGap", String(gap)]
-            openExercise("Triceps Pushdown")
-            shot(String(gap))
+            openOption("Edit Exercise")
+            if tapButton(containing: "Delete") { shot("delete-question") }
         }
     }
 

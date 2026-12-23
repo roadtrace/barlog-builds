@@ -56,6 +56,7 @@ struct RootView: View {
         .overlay(alignment: .bottom) { NoticeOverlay().padding(.bottom, 130) }
         .animation(.snappy, value: app.notice)
         .overlay(alignment: .top) { CelebrationBanners() }
+        .tint(Theme.green)  // The page stays green; the popup's own buttons are white.
         .alert("Would you like to start a Strength Training Session?",
                isPresented: Binding(get: { app.startPrompt }, set: { app.startPrompt = $0 })) {
             Button("Start Session") {
@@ -68,6 +69,7 @@ struct RootView: View {
             }
             Button("Not Now") {}
         }
+        .tint(.primary)
     }
 }
 

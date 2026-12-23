@@ -35,6 +35,55 @@ struct NextTargetTests {
         }
     }
 
+    @Test func theDefaultIsUsedOnlyWithoutAReadableNote() {
+        #expect(NextTarget.plannedNote("", fallback: "2 x 8-12") == "2 x 8-12")
+        #expect(NextTarget.plannedNote("Keep elbows in", fallback: "2 x 8-12") == "2 x 8-12")
+        #expect(NextTarget.plannedNote("3 x 5-8", fallback: "2 x 8-12") == "3 x 5-8")
+        #expect(NextTarget.parse("\(NextTarget.defaultSets) x \(NextTarget.defaultReps)") == .init(sets: 2, low: 8, high: 12))
+        for range in NextTarget.repRanges { #expect(NextTarget.parse("2 x \(range)") != nil) }
+    }
+
+    @Test func twoWorkingSetsWithWarmUps() {
+        // Two warm-ups, then two working sets at the top: up. Today's warm-up does not fill the bar.
+        let last = [set(1, "2026-12-20", 12, "20"), set(2, "2026-12-20", 10, "40"),
+                    set(3, "2026-12-20", 12, "55"), set(4, "2026-12-20", 12, "55")]
+        #expect(next(outcome(last + [set(5, today, 12, "30")], note: "2 x 8-12"))?.short == "Set 1 of 2: 60 lb × 8")
+    }
+
+    @Test func aHeavierSecondSetHasItsOwnTarget() {
+        let note = "2 x 8-12"
+        let last = [set(1, "2026-12-20", 12, "30"), set(2, "2026-12-20", 10, "55"), set(3, "2026-12-20", 7, "60")]
+        #expect(next(outcome(last, note: note))?.short == "Set 1 of 2: 55 lb × 11")
+        let second = next(outcome(last + [set(4, today, 11, "55")], note: note))
+        #expect(second?.short == "Set 2 of 2: 60 lb × 8")
+        #expect(second?.gain == "+1 rep")
+        #expect(outcome(last + [set(4, today, 11, "55"), set(5, today, 8, "60")], note: note)
+            == .done(.init(of: 2, met: true, message: "Next time, aim for 55 lb × 12.")))
+        // A weight in between still counts as the second working set.
+        #expect(outcome(last + [set(4, today, 11, "55"), set(5, today, 9, "57.5")], note: note)
+            == .done(.init(of: 2, met: false, message: "Next time, aim for 55 lb × 12.")))
+    }
+
+    @Test func aThirdSetIsABonus() {
+        let last = [set(1, "2026-12-20", 10, "55"), set(2, "2026-12-20", 9, "55")]
+        let planned = last + [set(3, today, 11, "55"), set(4, today, 10, "55")]
+        #expect(outcome(planned) == .done(.init(of: 2, met: true, message: "Next time, aim for 55 lb × 12.")))
+        // Fewer reps on the bonus set change neither "met" nor the next target.
+        let bonus = planned + [set(5, today, 6, "55")]
+        #expect(outcome(bonus) == .done(.init(of: 2, met: true, message: "Next time, aim for 55 lb × 12.", extra: 1)))
+        // A light set afterwards is not a bonus set.
+        #expect(outcome(bonus + [set(6, today, 15, "30")]) == outcome(bonus))
+    }
+
+    @Test func setsWithDifferentWeightsGoUpOnTheirOwn() {
+        let first = next(outcome([set(1, "2026-12-20", 12, "55"), set(2, "2026-12-20", 8, "60")]))
+        #expect(first?.short == "Set 1 of 2: 60 lb × 8")
+        #expect(first?.message == "You did 12 last time. Time to go up.")
+        let lighterSecond = [set(1, "2026-12-20", 8, "60"), set(2, "2026-12-20", 12, "50")]
+        #expect(next(outcome(lighterSecond))?.short == "Set 1 of 2: 60 lb × 9")
+        #expect(next(outcome(lighterSecond + [set(3, today, 9, "60")]))?.short == "Set 2 of 2: 55 lb × 8")
+    }
+
     @Test func goesUpWhenEverySetReachedTheTop() {
         let target = next(outcome([set(1, "2026-12-20", 12, "55"), set(2, "2026-12-20", 12, "55")]))
         #expect(target?.short == "Set 1 of 2: 60 lb × 8")

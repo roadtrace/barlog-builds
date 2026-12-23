@@ -138,6 +138,7 @@ struct SessionsTab: View {
         .onChange(of: openNew, initial: true) { _, open in
             if open { path = [.new]; openNew = false }
         }
+        .tint(Theme.green)  // The page stays green; the popup's own buttons are white.
         .alert("Custom Detail", isPresented: $askCustom) {
             TextField("Enter Name", text: $customDraft)
             Button("Cancel", role: .cancel) {}
@@ -146,6 +147,7 @@ struct SessionsTab: View {
                 if !name.isEmpty { customName = name; metricRaw = "custom" }
             }
         }
+        .tint(.primary)
     }
 
     /// "Custom Detail" asks for a name first; Cancel keeps the previous choice.
@@ -328,6 +330,7 @@ struct SessionAccessory: View {
                 act { d, clock in d.updatePreferences(clock) { $0.sessionActivityId = id } }
             }
         }
+        .tint(Theme.green)  // The page stays green; the popup's own buttons are white.
         .confirmationDialog("Discard session?", isPresented: $discard, titleVisibility: .visible) {
             Button("Discard session permanently", role: .destructive) {
                 guard let s = app.data.runningSession else { return }
@@ -336,6 +339,7 @@ struct SessionAccessory: View {
         } message: {
             Text("Discard this timer without saving a completed session? Your sets and exercise history will be kept.")
         }
+        .tint(.primary)
     }
 
     private var idle: some View {
@@ -394,7 +398,7 @@ struct SessionAccessory: View {
                 Button { finish(session) } label: { Image(systemName: "xmark") }
                     .accessibilityLabel("Finish session")
                     .contextMenu {
-                        Button(role: .destructive) { discard = true } label: { Label("Discard Session", systemImage: "trash") }.tint(.red)
+                        Button(role: .destructive) { discard = true } label: { DeleteLabel(title: "Discard Session") }
                     }
                     .accessibilityAction(named: "Discard session") { discard = true }
             }
@@ -528,12 +532,14 @@ struct SessionEditor: View {
                 }
                 if original != nil {
                     Section {
-                        Button(role: .destructive) { confirming = true } label: { Label("Delete", systemImage: "trash") }.tint(.red).disabled(busy)
+                        Button(role: .destructive) { confirming = true } label: { DeleteLabel(title: "Delete") }.disabled(busy)
                             // Anchored to the button: on iOS 26 the dialog opens beside it, as in the original.
+                            .tint(Theme.green)  // The page stays green; the popup's own buttons are white.
                             .confirmationDialog("Delete this session?", isPresented: $confirming, titleVisibility: .visible) {
                                 Button("Delete session permanently", role: .destructive) { remove() }
                                 Button("Keep session", role: .cancel) {}
                             } message: { Text("Exercise history and set logs will be kept.") }
+                            .tint(.primary)
                     }
                 }
                 if let error { ErrorText(text: error) }

@@ -154,6 +154,8 @@ struct SettingsSheet: View {
     @AppStorage(NextTarget.enabledKey) private var nextTarget = true
     @AppStorage(NextTarget.stepLbKey) private var stepLb = NextTarget.defaultStepLb
     @AppStorage(NextTarget.stepKgKey) private var stepKg = NextTarget.defaultStepKg
+    @AppStorage(NextTarget.setsKey) private var targetSets = NextTarget.defaultSets
+    @AppStorage(NextTarget.repsKey) private var targetReps = NextTarget.defaultReps
     private let plateGyms = PlateGymStore.shared
     @State private var flow = ImportFlow()
     @State private var path: [SettingsPage] = []
@@ -233,6 +235,14 @@ struct SettingsSheet: View {
             Toggle(isOn: $nextTarget) { iconLabel("Next Target", "target") }
                 .tint(Theme.green)
             if nextTarget {
+                Picker(selection: $targetSets) {
+                    ForEach(1...6, id: \.self) { Text("\($0)").tag($0) }
+                } label: { iconLabel("Working Sets", "square.stack.3d.up") }
+                .tint(Theme.secondary)
+                Picker(selection: $targetReps) {
+                    ForEach(NextTarget.repRanges, id: \.self) { Text($0).tag($0) }
+                } label: { iconLabel("Reps", "number") }
+                .tint(Theme.secondary)
                 Picker(selection: app.unit == .lb ? $stepLb : $stepKg) {
                     ForEach(stepChoices, id: \.self) { step in
                         Text("\(Units.numberString(step)) \(app.unit.rawValue)").tag(step)
@@ -241,7 +251,7 @@ struct SettingsSheet: View {
                 .tint(Theme.secondary)
             }
         } footer: {
-            Text("Suggests your next set from the exercise’s note in the workout, such as “2 x 8-12”. When every set reaches the top, the weight goes up one step.")
+            Text("Suggests your next set. When every working set reaches the top of the reps, the weight goes up one step. Lighter warm-up sets don’t count. A note in the workout, such as “3 x 5-8”, is used instead of these sets and reps.")
         }
     }
 
@@ -292,6 +302,7 @@ private struct SettingsPageView: View {
                 }
             }
             .overlay { if case .working(let stage) = flow.state { BusyOverlay(stage: stage, onCancel: flow.cancel) } }
+            .tint(Theme.green)  // The page stays green; the popup's own buttons are white.
             .alert("Replace data on this device?", isPresented: confirmShown, presenting: pendingBackup) { backup in
                 Button("Replace and import", role: .destructive) {
                     if let store = app.store { flow.apply(backup, store: store) { await app.reloadAfterImport() } }
@@ -301,9 +312,12 @@ private struct SettingsPageView: View {
                 let d = backup.data
                 Text("\(d.workouts.count) workouts · \(d.exercises.count) exercises · \(d.sets.count) sets · \(d.sessions.count) sessions\n\(d.customMuscles.count) custom muscles · \(d.bodyWeights.count) body weight entries\n\nExport your current data first. This replaces all current workouts, exercises, sets, sessions, muscle assignments, body weight entries and preferences, including any running timer.")
             }
+            .tint(.primary)
+            .tint(Theme.green)  // The page stays green; the popup's own buttons are white.
             .alert(resultTitle, isPresented: resultShown) {
                 Button("OK", role: .cancel) { flow.state = .idle }
             } message: { Text(resultMessage) }
+            .tint(.primary)
     }
 
     private var title: String {

@@ -963,14 +963,16 @@ private struct MultisetSettings: View {
 
                 if !isNew {
                     Section {
-                        Button(role: .destructive) { confirmDelete = true } label: { Label("Delete Multiset", systemImage: "trash") }.tint(.red)
+                        Button(role: .destructive) { confirmDelete = true } label: { DeleteLabel(title: "Delete Multiset") }
                             // Anchored to the button: on iOS 26 the dialog opens beside it, as in the original.
+                            .tint(Theme.green)  // The page stays green; the popup's own buttons are white.
                             .confirmationDialog("Delete Multiset?", isPresented: $confirmDelete, titleVisibility: .visible) {
                                 Button("Cancel", role: .cancel) {}
                                 Button("Delete", role: .destructive) { onDelete() }
                             } message: {
                                 Text("This permanently deletes the multiset.")
                             }
+                            .tint(.primary)
                             .listRowBackground(MSStyle.card)
                     }
                 }
@@ -1063,6 +1065,7 @@ private struct MultisetRestPicker: View {
         .background(MSStyle.background)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
+        .tint(Theme.green)  // The page stays green; the popup's own buttons are white.
         .alert("Custom rest", isPresented: $askCustom) {
             TextField("Seconds", text: $customText).keyboardType(.numberPad)
             Button("Set") { applyCustom() }
@@ -1070,6 +1073,7 @@ private struct MultisetRestPicker: View {
         } message: {
             Text("Whole seconds, 1 to 3600.")
         }
+        .tint(.primary)
     }
 
     private func choice(_ label: String, _ seconds: Int?) -> some View {
