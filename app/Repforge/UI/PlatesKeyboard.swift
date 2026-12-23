@@ -135,7 +135,7 @@ struct PlatesSettingsPage: View {
                         if gym.id != store.defaultId {
                             Button { store.setDefault(gym.id) } label: { Label("Make Default", systemImage: "checkmark.circle") }
                         }
-                        Button(role: .destructive) { pendingDelete = gym } label: { Label("Delete", systemImage: "trash") }
+                        Button(role: .destructive) { pendingDelete = gym } label: { DeleteLabel(title: "Delete") }
                     }
                 }
                 Button { editing = PlateGym.blank() } label: {
@@ -150,6 +150,7 @@ struct PlatesSettingsPage: View {
         .sheet(item: $editing) { gym in
             PlateGymEditor(gym: gym)
         }
+        .tint(Theme.green)  // The page stays green; the popup's own buttons are white.
         .alert("Delete this gym?", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
                presenting: pendingDelete) { gym in
             Button("Delete", role: .destructive) { store.remove(gym.id); pendingDelete = nil }
@@ -157,6 +158,7 @@ struct PlatesSettingsPage: View {
         } message: { gym in
             Text("\"\(gym.name)\" is removed from this device. Logged sets are not changed.")
         }
+        .tint(.primary)
     }
 }
 
@@ -169,7 +171,7 @@ struct PlatesGymsSheet: View {
             PlatesSettingsPage()
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button { dismiss() } label: { Image(systemName: "checkmark") }
+                        Button { dismiss() } label: { ConfirmMark() }
                             .buttonStyle(.glassProminent).tint(Theme.green).accessibilityLabel("Done")
                     }
                 }
@@ -266,12 +268,13 @@ struct PlateGymEditor: View {
                     Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Cancel").tint(.primary)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(action: save) { Image(systemName: "checkmark") }
+                    Button(action: save) { ConfirmMark() }
                         .buttonStyle(.glassProminent).tint(Theme.green)
                         .disabled(!canSave)
                         .accessibilityLabel("Save gym")
                 }
             }
+            .tint(Theme.green)  // The page stays green; the popup's own buttons are white.
             .alert("Add Plate", isPresented: $askPlate) {
                 TextField("Weight", text: $plateText).keyboardType(.decimalPad)
                 Button("Add") { addPlate() }
@@ -279,6 +282,7 @@ struct PlateGymEditor: View {
             } message: {
                 Text("Weight of one plate in \(unit.rawValue).")
             }
+            .tint(.primary)
             .onAppear {
                 guard !prepared else { return }
                 prepared = true

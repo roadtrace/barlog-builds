@@ -151,6 +151,11 @@ struct SettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage(Celebrations.recordKey) private var recordCelebrations = true
     @AppStorage(Sounds.enabledKey) private var sounds = true
+    @AppStorage(NextTarget.enabledKey) private var nextTarget = true
+    @AppStorage(NextTarget.stepLbKey) private var stepLb = NextTarget.defaultStepLb
+    @AppStorage(NextTarget.stepKgKey) private var stepKg = NextTarget.defaultStepKg
+    @AppStorage(NextTarget.setsKey) private var targetSets = NextTarget.defaultSets
+    @AppStorage(NextTarget.repsKey) private var targetReps = NextTarget.defaultReps
     private let plateGyms = PlateGymStore.shared
     @State private var flow = ImportFlow()
     @State private var path: [SettingsPage] = []
@@ -196,6 +201,7 @@ struct SettingsSheet: View {
                         }
                     }
                 }
+                nextTargetSection
                 Section {
                     NavigationLink(value: SettingsPage.help) { iconLabel("Help & Feedback", "questionmark.circle") }
                     NavigationLink(value: SettingsPage.versions) { iconLabel("Version History", "info.circle") }
@@ -219,6 +225,34 @@ struct SettingsSheet: View {
             }
         }
         .interactiveDismissDisabled(flow.isWorking || busy)
+    }
+
+    private var stepChoices: [Double] { app.unit == .lb ? [1, 2.5, 5, 10] : [0.5, 1, 2.5, 5] }
+
+    /// Own feature (NextTarget.swift). Kept on this device only, like Sounds.
+    private var nextTargetSection: some View {
+        Section {
+            Toggle(isOn: $nextTarget) { iconLabel("Next Target", "target") }
+                .tint(Theme.green)
+            if nextTarget {
+                Picker(selection: $targetSets) {
+                    ForEach(1...6, id: \.self) { Text("\($0)").tag($0) }
+                } label: { iconLabel("Working Sets", "square.stack.3d.up") }
+                .tint(Theme.secondary)
+                Picker(selection: $targetReps) {
+                    ForEach(NextTarget.repRanges, id: \.self) { Text($0).tag($0) }
+                } label: { iconLabel("Reps", "number") }
+                .tint(Theme.secondary)
+                Picker(selection: app.unit == .lb ? $stepLb : $stepKg) {
+                    ForEach(stepChoices, id: \.self) { step in
+                        Text("\(Units.numberString(step)) \(app.unit.rawValue)").tag(step)
+                    }
+                } label: { iconLabel("Weight Step", "plusminus") }
+                .tint(Theme.secondary)
+            }
+        } footer: {
+            Text("Suggests your next set. When every working set reaches the top of the reps, the weight goes up one step. Lighter warm-up sets don’t count. A note in the workout, such as “3 x 5-8”, is used instead of these sets and reps.")
+        }
     }
 
     private func unavailable(_ title: String, _ symbol: String) -> some View {
@@ -268,6 +302,7 @@ private struct SettingsPageView: View {
                 }
             }
             .overlay { if case .working(let stage) = flow.state { BusyOverlay(stage: stage, onCancel: flow.cancel) } }
+            .tint(Theme.green)  // The page stays green; the popup's own buttons are white.
             .alert("Replace data on this device?", isPresented: confirmShown, presenting: pendingBackup) { backup in
                 Button("Replace and import", role: .destructive) {
                     if let store = app.store { flow.apply(backup, store: store) { await app.reloadAfterImport() } }
@@ -277,9 +312,12 @@ private struct SettingsPageView: View {
                 let d = backup.data
                 Text("\(d.workouts.count) workouts · \(d.exercises.count) exercises · \(d.sets.count) sets · \(d.sessions.count) sessions\n\(d.customMuscles.count) custom muscles · \(d.bodyWeights.count) body weight entries\n\nExport your current data first. This replaces all current workouts, exercises, sets, sessions, muscle assignments, body weight entries and preferences, including any running timer.")
             }
+            .tint(.primary)
+            .tint(Theme.green)  // The page stays green; the popup's own buttons are white.
             .alert(resultTitle, isPresented: resultShown) {
                 Button("OK", role: .cancel) { flow.state = .idle }
             } message: { Text(resultMessage) }
+            .tint(.primary)
     }
 
     private var title: String {
@@ -571,40 +609,19 @@ private struct SettingsPageView: View {
         withPermission(n > 0) { $0.workoutReminderDays = n }
     }
 
-    // MARK: Default Interset Rest (ring shows the time; a slider and -1s/+1s set it)
+    // MARK: Default Interset Rest (the same dial and advice card as in an exercise, RestDial.swift)
 
     @ViewBuilder private var rest: some View {
         let loaded = restSeconds ?? (app.preferences.restSeconds ?? 120)
-        let tier = Self.restTier(loaded)
+        let isOff = loaded == 0
         VStack(spacing: 22) {
-            ZStack {
-                Circle().stroke(Color.ink(0.1), lineWidth: 26)
-                Circle().trim(from: 0, to: min(Double(loaded), 600) / 600)
-                    .stroke(Theme.green, style: StrokeStyle(lineWidth: 26, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                VStack(spacing: 6) {
-                    Text(loaded == 0 ? "Off" : Self.clock(loaded)).font(.system(size: 64, weight: .light)).monospacedDigit()
-                        .minimumScaleFactor(0.6).lineLimit(1)
-                    HStack(spacing: 8) {
-                        Circle().fill(loaded == 0 ? Self.offGray : Theme.green).frame(width: 9, height: 9)
-                        Text(loaded == 0 ? "Rest timer off" : tier.label).font(.title3).foregroundStyle(.secondary)
-                    }
-                }
-                .padding(40)
-            }
-            .frame(width: 290, height: 290)
-            .padding(.top, 10)
-
-            Slider(value: Binding(get: { Double(min(loaded, 600)) }, set: { restSeconds = Int($0.rounded()) }), in: 0...600, step: 1)
-                .tint(Theme.green)
-                .accessibilityLabel("Rest between sets")
-
-            HStack {
-                restPill("−1s") { restSeconds = max(0, loaded - 1) }.disabled(loaded == 0)
-                Spacer()
-                Text("Drag the slider").font(.subheadline).foregroundStyle(.secondary)
-                Spacer()
-                restPill("+1s") { restSeconds = min(3600, loaded + 1) }.disabled(loaded >= 3600)
+            // Off keeps the ring dimmed at 2:00; turning it switches the timer on again.
+            RestDial(seconds: Binding(get: { isOff ? 120 : min(max(loaded, RestScale.minSeconds), RestScale.maxSeconds) },
+                                      set: { restSeconds = $0 }))
+                .opacity(isOff ? 0.4 : 1)
+                .padding(.top, 10)
+            if isOff {
+                Text("The rest timer is off. Turn the ring to set a time.").font(.subheadline).foregroundStyle(.secondary)
             }
 
             HStack {
@@ -627,53 +644,11 @@ private struct SettingsPageView: View {
             .buttonStyle(.plain)
             .padding(.horizontal, 12)
 
-            if loaded > 0 {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        Text(tier.title).font(.footnote.monospaced()).tracking(1.5).foregroundStyle(Theme.green)
-                        Spacer()
-                        Text(tier.range).font(.footnote.monospaced()).foregroundStyle(.secondary)
-                    }
-                    Text(tier.text).font(.body)
-                    if let good = tier.good {
-                        Divider()
-                        HStack(spacing: 10) {
-                            Text("GOOD FOR").font(.caption.monospaced()).foregroundStyle(.secondary)
-                            Text(good)
-                        }
-                    }
-                }
-                .padding(16)
-                .background(Theme.green.opacity(0.12), in: .rect(cornerRadius: 22))
-                .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(Theme.green.opacity(0.4), lineWidth: 1))
-            }
+            if !isOff { RestAdviceCard(seconds: loaded) }
             if let error { ErrorText(text: error) }
         }
         .padding(16)
         .onAppear { if restSeconds == nil { restSeconds = app.preferences.restSeconds ?? 120 } }
-    }
-
-    private func restPill(_ title: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title).font(.headline).foregroundStyle(Color.inkText)
-                .frame(width: 68, height: 36)
-                .background(Color.ink(0.1), in: .capsule)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private static func clock(_ seconds: Int) -> String { String(format: "%d:%02d", seconds / 60, seconds % 60) }
-
-    private static func restTier(_ seconds: Int) -> (label: String, title: String, range: String, text: String, good: String?) {
-        if seconds < 120 {
-            return ("Time efficient", "MORE SETS PER SESSION", "0:01–1:59",
-                    "60 to 120 seconds is enough to maximize strength gains for newer lifters. Muscle growth differs little between rest lengths.",
-                    "Isolation and machine work")
-        } else if seconds < 300 {
-            return ("Build Muscle", "BUILD MUSCLE", "2:00–4:59", "Get toned/bigger.", nil)
-        } else {
-            return ("Increase Strength", "INCREASE STRENGTH", "5:00+", "Maximize muscular power.", nil)
-        }
     }
 
     private func saveRest(_ total: Int) {

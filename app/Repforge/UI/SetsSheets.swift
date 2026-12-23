@@ -63,9 +63,11 @@ struct WorkoutInfoSheet: View {
                 Section {
                     Button("Delete Workout", role: .destructive) { confirming = true }.disabled(busy)
                         // Anchored to the button: on iOS 26 the dialog opens beside it, as in the original.
+                        .tint(Theme.green)  // The page stays green; the popup's own buttons are white.
                         .confirmationDialog("Delete this workout?", isPresented: $confirming, titleVisibility: .visible) {
                             Button("Delete workout", role: .destructive) { delete() }
                         }
+                        .tint(.primary)
                 } footer: {
                     Text("Deleting removes this workout and its exercise list. Exercises and every logged set stay in My Exercises.")
                 }
@@ -78,7 +80,7 @@ struct WorkoutInfoSheet: View {
                     Button { dismiss() } label: { Image(systemName: "xmark") }.disabled(busy).accessibilityLabel("Cancel").tint(.primary)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button { save() } label: { Image(systemName: "checkmark") }
+                    Button { save() } label: { ConfirmMark() }
                         .buttonStyle(.glassProminent).tint(Theme.green)
                         .disabled(busy || name.trimmingCharacters(in: .whitespaces).isEmpty)
                         .accessibilityLabel("Done")
@@ -449,7 +451,7 @@ struct ExerciseOptionSheet: View {
                         }
                         if option != .about {
                             ToolbarItem(placement: .confirmationAction) {
-                                Button { save() } label: { Image(systemName: "checkmark") }
+                                Button { save() } label: { ConfirmMark() }
                                     .buttonStyle(.glassProminent).tint(Theme.green)
                                     .disabled(busy || !canSave).accessibilityLabel("Save")
                             }
@@ -503,14 +505,16 @@ struct ExerciseOptionSheet: View {
                 if initial?.archivedAt != nil {
                     Button("Restore exercise") { archive() }.disabled(busy)
                 } else {
-                    Button(role: .destructive) { confirming = true } label: { Label("Delete", systemImage: "trash") }.disabled(busy)
+                    Button(role: .destructive) { confirming = true } label: { DeleteLabel(title: "Delete") }.disabled(busy)
                         // Anchored to the button: on iOS 26 the dialog opens beside it, as in the original.
+                        .tint(Theme.green)  // The page stays green; the popup's own buttons are white.
                         .confirmationDialog("Remove this exercise?", isPresented: $confirming, titleVisibility: .visible) {
                             Button("Confirm removal", role: .destructive) { archive() }
                             Button("Keep exercise", role: .cancel) {}
                         } message: {
                             Text("Remove this exercise from active lists in every workout? All logged sets and memberships stay saved. You can restore it through Exercise list options → Sort By → Organize Exercises.")
                         }
+                        .tint(.primary)
                 }
             }
         case .rest:
@@ -527,7 +531,7 @@ struct ExerciseOptionSheet: View {
                         }
                         .contentShape(.rect)
                     }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.borderless).tint(.primary)
                     Button { showDefaultRest = true } label: {
                         Image(systemName: "info.circle").foregroundStyle(Theme.green)
                     }
@@ -546,7 +550,7 @@ struct ExerciseOptionSheet: View {
                         if rest == "custom" { Text(clock(seconds)).foregroundStyle(.secondary) }
                     }
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.borderless).tint(.primary)
                 Button { Haptics.selection(); rest = "off" } label: {
                     HStack(spacing: 8) {
                         checkMark(rest == "off")
@@ -554,7 +558,7 @@ struct ExerciseOptionSheet: View {
                         Spacer()
                     }
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.borderless).tint(.primary)
             } header: { Text("Exercise Specific Preference") }
             if rest == "custom" {
                 Section {
@@ -765,15 +769,17 @@ struct ExerciseMusclesSheet: View {
                     Text(app.data.exercise(exerciseId)?.name ?? "Muscles").font(.subheadline).lineLimit(1)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button { save() } label: { Image(systemName: "checkmark") }
+                    Button { save() } label: { ConfirmMark() }
                         .buttonStyle(.glassProminent).tint(Theme.green).disabled(busy).accessibilityLabel("Done")
                 }
             }
+            .tint(Theme.green)  // The page stays green; the popup's own buttons are white.
             .alert("Add Custom Muscle", isPresented: $adding) {
                 TextField("Muscle name", text: $newName)
                 Button("Cancel", role: .cancel) {}
                 Button("Add") { addMuscle() }.disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
             }
+            .tint(.primary)
             .onAppear {
                 guard initial == nil else { return }
                 let ids = app.data.exercise(exerciseId)?.muscleIds ?? []
@@ -835,8 +841,8 @@ struct RestDefaultSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @State private var enabled = true
-    @State private var minutes = 2
-    @State private var seconds = 0
+    /// The default rest in seconds. A saved time above the dial's 10:00 stays as it is until the ring is turned.
+    @State private var seconds = 120
     @State private var prepared = false
     @State private var busy = false
     @State private var error: String?
@@ -845,25 +851,19 @@ struct RestDefaultSheet: View {
         NavigationStack {
             Form {
                 Section { Toggle(isOn: $enabled) { Label("Timer", systemImage: "timer") } }
-                Section {
-                    Stepper("Minutes: \(minutes)", value: $minutes, in: 0...60).disabled(!enabled)
-                    Stepper("Seconds: \(seconds)", value: $seconds, in: 0...59).disabled(!enabled)
-                } footer: { Text("Select the interset rest duration you’d like to use the majority of the time.") }
-                Section {
-                    ForEach([(1, "Time Efficient", "More sets, less joint stress"), (2, "Build Muscle", "Get toned/bigger"),
-                             (5, "Increase Strength", "Maximize muscular power")], id: \.0) { item in
-                        Button { enabled = true; minutes = item.0; seconds = 0 } label: {
-                            HStack {
-                                VStack(alignment: .leading) {
-                                    Text(item.1).foregroundStyle(.primary)
-                                    Text(item.2).font(.footnote).foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                Text("\(item.0)m").font(.headline).foregroundStyle(Theme.green)
-                            }
-                        }
+                if enabled {
+                    Section {
+                        RestDial(seconds: Binding(get: { min(max(seconds, RestScale.minSeconds), RestScale.maxSeconds) },
+                                                  set: { seconds = $0 }))
+                            .frame(maxWidth: .infinity)
                     }
-                } header: { Text("Default Recommendations") } footer: { Text("Starts automatically after a new set saves successfully.") }
+                    .listRowBackground(Color.clear)
+                    Section {
+                        RestAdviceCard(seconds: seconds)
+                    } footer: { Text("Starts automatically after a new set saves successfully.") }
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                }
                 if let error { ErrorText(text: error) }
             }
             .navigationTitle("Default Interset Rest")
@@ -877,14 +877,13 @@ struct RestDefaultSheet: View {
                 prepared = true
                 let current = app.data.preferences.restSeconds ?? 120
                 enabled = current > 0
-                minutes = current == 0 ? 2 : current / 60
-                seconds = current % 60
+                seconds = current > 0 ? current : 120
             }
         }
     }
 
     private func save() {
-        let total = enabled ? minutes * 60 + seconds : 0
+        let total = enabled ? seconds : 0
         if enabled && !(1...3600).contains(total) { error = "Choose a duration from 1 second to 60 minutes."; return }
         submit($busy, $error) {
             try await app.run { d, clock in try d.savePreferences(rest: total, clock) { $0.restSeconds = total } }
@@ -950,11 +949,13 @@ struct StreakSheet: View {
                     Button { dismiss() } label: { Image(systemName: "xmark") }.tint(.primary).accessibilityLabel("Close")
                 }
             }
+            .tint(Theme.green)  // The page stays green; the popup's own buttons are white.
             .alert("How Rest Days Work", isPresented: $help) {
                 Button("Got it", role: .cancel) {}
             } message: {
                 Text("Rest Days approximates how many days you can take off before dropping out of your current streak, based on your weekly goal and training frequency.\n\nExtra Rest Days are bonus days banked at streak milestones. They are spent automatically when your training dips below the streak threshold, keeping your streak alive.")
             }
+            .tint(.primary)
         }
         .presentationDetents([.large])
         .presentationBackground(Self.sheet)

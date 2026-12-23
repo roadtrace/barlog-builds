@@ -13,9 +13,9 @@ enum DemoData {
         let pull = try d.createWorkout(name: "Pull", description: "Back and biceps", clock)
         let legs = try d.createWorkout(name: "Legs", description: "", clock)
         let plan: [(String, String, [String], Double, String)] = [
-            ("Bench Press", push, ["chest", "triceps"], 60, "3x8"),
-            ("Shoulder Press", push, ["shoulders"], 30, "3x10"),
-            ("Triceps Pushdown", push, ["triceps"], 25, ""),
+            ("Bench Press", push, ["chest", "triceps"], 60, "3 x 8-12"),
+            ("Shoulder Press", push, ["shoulders"], 30, ""),
+            ("Triceps Pushdown", push, ["triceps"], 25, "3 x 5-7"),
             ("Lat Pulldown", pull, ["back", "biceps"], 55, "4x10"),
             ("Seated Cable Row", pull, ["back"], 50, ""),
             ("Bicep Curl", pull, ["biceps"], 12, "3x12"),

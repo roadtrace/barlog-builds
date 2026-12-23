@@ -32,6 +32,24 @@ struct NoticeOverlay: View {
     }
 }
 
+/// "Delete" with a red bin, for list rows. A list gives label icons the app's green unless the icon has its own color.
+struct DeleteLabel: View {
+    let title: String
+
+    var body: some View {
+        Label { Text(title) } icon: { Image(systemName: "trash").foregroundStyle(.red) }
+    }
+}
+
+/// The check on green save buttons: white as in the original, dimmed while the button is disabled.
+struct ConfirmMark: View {
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        Image(systemName: "checkmark").foregroundStyle(isEnabled ? Color.white : Color.ink(0.35))
+    }
+}
+
 /// DismissibleTip: a hint card the user can close for good.
 struct TipCard: View {
     @Environment(AppModel.self) private var app

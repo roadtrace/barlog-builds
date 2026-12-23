@@ -283,6 +283,13 @@ struct EntrySheet: View {
             weight = "0"
             anchor = ("0", preferred)
         }
+        // A new set starts from the next target when there is one (NextTarget.swift); a repeat stays an exact copy.
+        if source == nil, case .next(let target)? = app.data.nextTarget(
+            exerciseId: request.exerciseId, workoutId: request.workoutId, unit: preferred) {
+            reps = String(target.reps)
+            weight = target.weight
+            anchor = (target.weight, target.unit)
+        }
         let seconds = source?.durationSeconds
             ?? (exercise?.trackedMetrics?.duration == true ? (last?.durationSeconds ?? 60) : (last?.reps == 0 ? last?.durationSeconds : nil))
         duration = seconds.map(String.init)
@@ -418,7 +425,7 @@ struct SetDateSheet: View {
                     Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Cancel").tint(.primary)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button { save(value); dismiss() } label: { Image(systemName: "checkmark") }
+                    Button { save(value); dismiss() } label: { ConfirmMark() }
                         .buttonStyle(.glassProminent).tint(Theme.green).accessibilityLabel("Done")
                 }
             }
