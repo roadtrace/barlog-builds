@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.87.0",
+          "buildVersion": "134",
+          "date": "2026-12-23T11:05:46Z",
+          "localizedDescription": "0.87.0: next target card with bonus sets, one rest dial everywhere, white popup buttons",
+          "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/repforge-0.87.0-134.ipa",
+          "size": 3424579,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "0.86.2",
           "buildVersion": "121",
           "date": "2026-12-18T09:41:52Z",
@@ -34,15 +43,6 @@
           "localizedDescription": "0.86.1: green buttons back",
           "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/repforge-0.86.1-120.ipa",
           "size": 3378035,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "0.86.0",
-          "buildVersion": "119",
-          "date": "2026-12-18T08:06:08Z",
-          "localizedDescription": "0.86.0: fix in-app browser close (compile fix)",
-          "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/repforge-0.86.0-119.ipa",
-          "size": 3378331,
           "minOSVersion": "26.0"
         }
       ],
