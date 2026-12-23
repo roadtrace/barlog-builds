@@ -62,19 +62,13 @@ struct HistoryView: View {
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     if !archived, let target = data.nextTarget(exerciseId: exerciseId, workoutId: workoutId, unit: unit) {
-                        let gap = UserDefaults.standard.integer(forKey: "cardGap")
-                        if gap == 1 || gap == 4 {
-                            Section {
-                                NextTargetCard(outcome: target)
-                                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
-                                    .listRowBackground(Color.clear).listRowSeparator(.hidden)
-                            }
-                            .listSectionSpacing(0)
-                        } else {
+                        // Own section: its default spacing put the next date 36 pt below the card. This gives 20 pt.
+                        Section {
                             NextTargetCard(outcome: target)
-                                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 6, trailing: 16))
                                 .listRowBackground(Color.clear).listRowSeparator(.hidden)
                         }
+                        .listSectionSpacing(0)
                     }
                     ForEach(days, id: \.self) { day in
                         let daySets = exercise.setOrder == "newest" ? Array(groups[day]!.reversed()) : groups[day]!
@@ -122,8 +116,6 @@ struct HistoryView: View {
                                 }
                             }
                             .font(.headline).foregroundStyle(Color(dark: 0x8D8D92, light: 0x8A8A8E)).textCase(nil)
-                            .listRowInsets(UserDefaults.standard.integer(forKey: "cardGap") >= 2 && day == days.first
-                                ? EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16) : nil)
                         }
                     }
                     if sets.isEmpty {
@@ -137,7 +129,6 @@ struct HistoryView: View {
                     Color.clear.frame(height: 80).listRowBackground(Color.clear).listRowSeparator(.hidden)
                 }
                 .listStyle(.plain)
-                .environment(\.defaultMinListHeaderHeight, UserDefaults.standard.integer(forKey: "cardGap") == 3 ? 0 : nil)
             case .analyze:
                 ProgressPane(exerciseId: exerciseId, mode: .analyze)
             case .records:
@@ -244,7 +235,7 @@ private struct NextTargetCard: View {
                       done: Int, of: Int) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Label(title, systemImage: symbol).foregroundStyle(Theme.green)
+                HStack(spacing: 5) { Image(systemName: symbol); Text(title) }.foregroundStyle(Theme.green)
                 Spacer(minLength: 8)
                 Text(progress).foregroundStyle(.secondary)
             }
@@ -582,6 +573,7 @@ private struct SetEditor: View {
             Section {
                 Button(role: .destructive) { confirming = true } label: { Label("Delete", systemImage: "trash") }.tint(.red).disabled(busy)
                     // Anchored to the button: on iOS 26 the dialog opens beside it, as in the original.
+                    .tint(Theme.green)  // The page stays green; the popup's own buttons are white.
                     .confirmationDialog("Delete this set?", isPresented: $confirming, titleVisibility: .visible) {
                         Button("Delete set permanently", role: .destructive) { commit(remove: true) }
                         Button("Keep set", role: .cancel) {}
@@ -589,6 +581,7 @@ private struct SetEditor: View {
                         Text("Delete this set from the shared exercise history? It will disappear from every workout. This cannot be undone." +
                              (base.csvSource != nil ? " Re-importing the same CSV will not restore it." : ""))
                     }
+                    .tint(.primary)
             }
             Section {
                 Button("Repeat this set") {

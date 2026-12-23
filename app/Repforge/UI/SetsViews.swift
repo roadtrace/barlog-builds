@@ -170,12 +170,14 @@ struct WorkoutsView: View {
         .sheet(item: Binding(get: { infoId.map(IdBox.init) }, set: { infoId = $0?.id })) { box in
             WorkoutInfoSheet(workoutId: box.id) { }
         }
+        .tint(Theme.green)  // The page stays green; the popup's own buttons are white.
         .confirmationDialog("Archive Workout", isPresented: Binding(get: { archiving != nil }, set: { if !$0 { archiving = nil } }),
                             titleVisibility: .visible, presenting: archiving) { workout in
             Button("Confirm archive workout", role: .destructive) { archive(workout) }
         } message: { workout in
             Text("Archive “\(workout.name)”? Its exercises, memberships and all logged history will remain. Restore it from Settings → Archived Workouts.")
         }
+        .tint(.primary)
     }
 
     private func memberCount(_ workoutId: String) -> Int {

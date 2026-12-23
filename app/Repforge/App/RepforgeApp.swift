@@ -12,9 +12,7 @@ struct RepforgeApp: App {
 
     init() {
         CaretAtEnd.install()
-        // Original: popup/alert buttons and the system Back arrow are white (black in light mode),
-        // while the rest of the app keeps the green tint. Destructive buttons stay red.
-        UIView.appearance(whenContainedInInstancesOf: [UIAlertController.self]).tintColor = .label
+        // Original: the system Back arrow is white (black in light mode); the rest of the app keeps the green tint.
         UINavigationBar.appearance().tintColor = .label
         let model = AppModel()
         _app = State(initialValue: model)

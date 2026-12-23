@@ -292,6 +292,7 @@ private struct SettingsPageView: View {
                 }
             }
             .overlay { if case .working(let stage) = flow.state { BusyOverlay(stage: stage, onCancel: flow.cancel) } }
+            .tint(Theme.green)  // The page stays green; the popup's own buttons are white.
             .alert("Replace data on this device?", isPresented: confirmShown, presenting: pendingBackup) { backup in
                 Button("Replace and import", role: .destructive) {
                     if let store = app.store { flow.apply(backup, store: store) { await app.reloadAfterImport() } }
@@ -301,9 +302,12 @@ private struct SettingsPageView: View {
                 let d = backup.data
                 Text("\(d.workouts.count) workouts · \(d.exercises.count) exercises · \(d.sets.count) sets · \(d.sessions.count) sessions\n\(d.customMuscles.count) custom muscles · \(d.bodyWeights.count) body weight entries\n\nExport your current data first. This replaces all current workouts, exercises, sets, sessions, muscle assignments, body weight entries and preferences, including any running timer.")
             }
+            .tint(.primary)
+            .tint(Theme.green)  // The page stays green; the popup's own buttons are white.
             .alert(resultTitle, isPresented: resultShown) {
                 Button("OK", role: .cancel) { flow.state = .idle }
             } message: { Text(resultMessage) }
+            .tint(.primary)
     }
 
     private var title: String {
