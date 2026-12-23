@@ -841,8 +841,8 @@ struct RestDefaultSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @State private var enabled = true
-    @State private var minutes = 2
-    @State private var seconds = 0
+    /// The default rest in seconds. A saved time above the dial's 10:00 stays as it is until the ring is turned.
+    @State private var seconds = 120
     @State private var prepared = false
     @State private var busy = false
     @State private var error: String?
@@ -851,25 +851,19 @@ struct RestDefaultSheet: View {
         NavigationStack {
             Form {
                 Section { Toggle(isOn: $enabled) { Label("Timer", systemImage: "timer") } }
-                Section {
-                    Stepper("Minutes: \(minutes)", value: $minutes, in: 0...60).disabled(!enabled)
-                    Stepper("Seconds: \(seconds)", value: $seconds, in: 0...59).disabled(!enabled)
-                } footer: { Text("Select the interset rest duration you’d like to use the majority of the time.") }
-                Section {
-                    ForEach([(1, "Time Efficient", "More sets, less joint stress"), (2, "Build Muscle", "Get toned/bigger"),
-                             (5, "Increase Strength", "Maximize muscular power")], id: \.0) { item in
-                        Button { enabled = true; minutes = item.0; seconds = 0 } label: {
-                            HStack {
-                                VStack(alignment: .leading) {
-                                    Text(item.1).foregroundStyle(.primary)
-                                    Text(item.2).font(.footnote).foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                Text("\(item.0)m").font(.headline).foregroundStyle(Theme.green)
-                            }
-                        }
+                if enabled {
+                    Section {
+                        RestDial(seconds: Binding(get: { min(max(seconds, RestScale.minSeconds), RestScale.maxSeconds) },
+                                                  set: { seconds = $0 }))
+                            .frame(maxWidth: .infinity)
                     }
-                } header: { Text("Default Recommendations") } footer: { Text("Starts automatically after a new set saves successfully.") }
+                    .listRowBackground(Color.clear)
+                    Section {
+                        RestAdviceCard(seconds: seconds)
+                    } footer: { Text("Starts automatically after a new set saves successfully.") }
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                }
                 if let error { ErrorText(text: error) }
             }
             .navigationTitle("Default Interset Rest")
@@ -883,14 +877,13 @@ struct RestDefaultSheet: View {
                 prepared = true
                 let current = app.data.preferences.restSeconds ?? 120
                 enabled = current > 0
-                minutes = current == 0 ? 2 : current / 60
-                seconds = current % 60
+                seconds = current > 0 ? current : 120
             }
         }
     }
 
     private func save() {
-        let total = enabled ? minutes * 60 + seconds : 0
+        let total = enabled ? seconds : 0
         if enabled && !(1...3600).contains(total) { error = "Choose a duration from 1 second to 60 minutes."; return }
         submit($busy, $error) {
             try await app.run { d, clock in try d.savePreferences(rest: total, clock) { $0.restSeconds = total } }
