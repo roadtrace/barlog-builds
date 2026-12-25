@@ -18,7 +18,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: build-${{ github.ref }}
+  group: build
   cancel-in-progress: false
 
 env:
@@ -104,7 +104,7 @@ jobs:
             -destination "platform=iOS Simulator,id=$UDID" \
             -derivedDataPath "$PWD/app-build/DerivedDataTest" \
             -resultBundlePath "$PWD/app-build/screens.xcresult" \
-            -only-testing:RepforgeUITests/ScreenshotTests/testNewFeatures \
+            -only-testing:RepforgeUITests \
             | tee app-build/xcodebuild-screens.log
           if [ -z "$(ls app-build/screenshots 2>/dev/null)" ]; then
             xcrun xcresulttool export attachments --path app-build/screens.xcresult --output-path app-build/screenshots || true
