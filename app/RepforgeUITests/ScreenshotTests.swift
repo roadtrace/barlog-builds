@@ -159,6 +159,13 @@ final class ScreenshotTests: XCTestCase {
         openExercise("Bench Press")
         openOption("Interset Rest")
         shot("rest-default")
+        if tap(app.buttons["Change your default rest"]) {
+            shot("rest-info-dial")
+            turnDial(from: 108, to: 200)
+            shot("rest-info-dial-turned")
+            openExercise("Bench Press")
+            openOption("Interset Rest")
+        }
         if tapButton(containing: "Custom") {
             shot("rest-dial-2min")
             turnDial(from: 108, to: 30)
@@ -211,6 +218,12 @@ final class ScreenshotTests: XCTestCase {
         if tap(app.buttons["Settings"], wait: 20) {
             app.swipeUp()
             shot("settings-next-target")
+            if tapButton(containing: "Default Interset Rest") {
+                shot("settings-rest-dial")
+                turnDial(from: 108, to: 200)
+                shot("settings-rest-dial-turned")
+                if tap(app.buttons["Turn Off"]), tapButton(containing: "Default Interset Rest") { shot("settings-rest-off") }
+            }
         }
     }
 
