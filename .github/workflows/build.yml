@@ -34,7 +34,8 @@ jobs:
       matrix:
         include:
           - { part: unit, only: RepforgeTests }
-          - { part: ui, only: RepforgeUITests/ScreenshotTests/testWatchLink }
+          - { part: ui-backup, only: RepforgeUITests/ScreenshotTests/testAutoBackup }
+          - { part: ui-watch, only: RepforgeUITests/ScreenshotTests/testWatchLink }
           - { part: archive }
     steps:
       - uses: actions/checkout@v4
@@ -102,10 +103,10 @@ jobs:
             MARKETING_VERSION="$APP_VERSION" CURRENT_PROJECT_VERSION="$BUILD" \
             | tee app-build/xcodebuild-test.log
       - name: Screenshots
-        if: always() && matrix.part == 'ui'
+        if: always() && startsWith(matrix.part, 'ui')
         uses: actions/upload-artifact@v4
         with:
-          name: Repforge-screenshots-${{ github.run_number }}
+          name: Repforge-screenshots-${{ matrix.part }}-${{ github.run_number }}
           path: |
             app-build/screenshots
           if-no-files-found: warn

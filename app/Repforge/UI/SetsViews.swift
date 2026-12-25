@@ -316,10 +316,7 @@ struct ExerciseListView: View {
             } else if !saved.isEmpty {
                 Section {
                     ForEach(saved, id: \.0.id) { exercise, prescription in
-                        // In a workout the original shows no row chevron: a hidden link keeps navigation.
-                        ZStack {
-                            NavigationLink(value: SetsRoute.history(exerciseId: exercise.id, workoutId: workoutId)) { EmptyView() }
-                                .opacity(workoutId == nil ? 1 : 0)
+                        rowLink(exercise.id) {
                             ExerciseRow(exercise: exercise, prescription: workoutId == nil ? nil : prescription,
                                         last: latest[exercise.id], showHelp: preference.showHelp, bold: workoutId != nil)
                         }
@@ -387,6 +384,19 @@ struct ExerciseListView: View {
         .sheet(isPresented: $showOrganize) { OrganizeSheet(workoutId: workoutId) }
         .sheet(item: Binding(get: { catalogDetail.map(IdBox.init) }, set: { catalogDetail = $0?.id })) { box in
             CatalogDetailSheet(catalogId: box.id, workoutId: workoutId)
+        }
+    }
+
+    /// In a workout the original shows no row chevron: a hidden link behind the row keeps navigation.
+    @ViewBuilder private func rowLink(_ exerciseId: String, @ViewBuilder row: () -> ExerciseRow) -> some View {
+        let route = SetsRoute.history(exerciseId: exerciseId, workoutId: workoutId)
+        if workoutId == nil {
+            NavigationLink(value: route) { row() }
+        } else {
+            ZStack {
+                NavigationLink(value: route) { EmptyView() }.opacity(0)
+                row()
+            }
         }
     }
 

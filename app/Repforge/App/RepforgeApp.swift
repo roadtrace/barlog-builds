@@ -177,6 +177,7 @@ final class AppModel {
             }
         }
         WatchLink.shared.refresh()
+        AutoBackup.shared.dataChanged()
     }
 
     func show(_ text: String, undo: Bool = false, seconds: Double = 2) {
