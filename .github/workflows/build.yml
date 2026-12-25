@@ -33,11 +33,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { part: unit, only: RepforgeTests, os: macos-15 }
-          - { part: ui-dark-arm, only: RepforgeUITests/ScreenshotTests/testAutoBackup, os: macos-15 }
-          - { part: ui-light-arm, only: RepforgeUITests/ScreenshotTests/testAutoBackupLight, os: macos-15 }
-          - { part: ui-dark-intel, only: RepforgeUITests/ScreenshotTests/testAutoBackup, os: macos-15-intel }
-          - { part: ui-light-intel, only: RepforgeUITests/ScreenshotTests/testAutoBackupLight, os: macos-15-intel }
+          - { part: ui-fresh, only: RepforgeUITests/ScreenshotTests/testAutoBackupLight, os: macos-15-intel }
+          - { part: ui-settled, only: RepforgeUITests/ScreenshotTests/testAutoBackupLight, os: macos-15-intel }
     steps:
       - uses: actions/checkout@v4
       - name: Select newest Xcode and report toolchain
@@ -95,6 +92,17 @@ jobs:
           echo "Using simulator $UDID"
           echo "$UDID" > app-build/simulator-udid.txt
           mkdir -p app-build/screenshots
+          if [ "${{ matrix.part }}" = ui-settled ]; then
+            xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+            sleep 180
+          fi
+          # Preview only: where the app waits and how busy the machine is.
+          ( n=0; while true; do sleep 20; pid=$(pgrep -x Repforge | head -1 || true); [ -n "$pid" ] || continue
+              n=$((n+1)); f=app-build/screenshots/trace-$(printf %02d $n)
+              { date -u; uptime; ps -Ao pcpu,etime,comm -r | head -16; ps -Ao pcpu,etime,stat,comm | grep -iE "fileprovider|bookmark|filecoord|scopedbook" || true; } > $f-load.txt 2>&1
+              sample "$pid" 1 -file $f-app.txt > /dev/null 2>&1 || true
+              fp=$(pgrep -x fileproviderd | tail -1 || true); [ -z "$fp" ] || sample "$fp" 1 -file $f-provider.txt > /dev/null 2>&1 || true
+            done ) &
           TEST_RUNNER_SCREENSHOT_DIR="$PWD/app-build/screenshots" xcodebuild test \
             -project app/Repforge.xcodeproj -scheme Repforge \
             -destination "platform=iOS Simulator,id=$UDID" \

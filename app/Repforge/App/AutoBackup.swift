@@ -89,7 +89,9 @@ enum BackupAccess {
         let clock = ContinuousClock(), t0 = clock.now
         let mark = try bookmark(url), t1 = clock.now
         let most = BackupFolder(url: url).mostSets(), t2 = clock.now
-        return Chosen(bookmark: mark, name: "access \(Self.ms(t0, t1)) read \(Self.ms(t1, t2))", most: most)
+        _ = try bookmark(url)
+        let t3 = clock.now
+        return Chosen(bookmark: mark, name: "access \(Self.ms(t0, t1)) read \(Self.ms(t1, t2)) again \(Self.ms(t2, t3))", most: most)
     }
 
     /// Returns what to remember, and a new bookmark when iOS says that the old one is out of date.
