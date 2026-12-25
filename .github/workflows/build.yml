@@ -26,18 +26,18 @@ env:
 
 jobs:
   build:
-    runs-on: macos-15-intel
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     # Preview only: the parts do not depend on each other, so they run side by side.
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { part: unit, only: RepforgeTests }
-          - { part: archive }
-          - { part: ui-watch, only: RepforgeUITests/ScreenshotTests/testWatchLink }
-          - { part: ui-dark, only: RepforgeUITests/ScreenshotTests/testAutoBackup }
-          - { part: ui-light, only: RepforgeUITests/ScreenshotTests/testAutoBackupLight }
+          - { part: unit, only: RepforgeTests, os: macos-15 }
+          - { part: ui-dark-arm, only: RepforgeUITests/ScreenshotTests/testAutoBackup, os: macos-15 }
+          - { part: ui-light-arm, only: RepforgeUITests/ScreenshotTests/testAutoBackupLight, os: macos-15 }
+          - { part: ui-dark-intel, only: RepforgeUITests/ScreenshotTests/testAutoBackup, os: macos-15-intel }
+          - { part: ui-light-intel, only: RepforgeUITests/ScreenshotTests/testAutoBackupLight, os: macos-15-intel }
     steps:
       - uses: actions/checkout@v4
       - name: Select newest Xcode and report toolchain

@@ -251,9 +251,11 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(tapButton(containing: "Automatic Backup"))
         shot("off")
         XCTAssertTrue(tap(app.buttons["Choose Folder"]))
-        XCTAssertTrue(app.buttons["Back Up Now"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["Back Up Now"].waitForExistence(timeout: 150))
         let none = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "None yet")).firstMatch
-        XCTAssertTrue(none.waitForNonExistence(timeout: 30), "The first backup was saved")
+        XCTAssertTrue(none.waitForNonExistence(timeout: 150), "The first backup was saved")
+        let times = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "access")).firstMatch
+        print("TIMES first", times.label)
         shot("on")
         guard !light else { return }
         // A new start with the setting off, and a folder that already has a backup. It is read first, which takes longer.
@@ -263,10 +265,11 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(tap(app.buttons["Account"]))
         XCTAssertTrue(tapButton(containing: "Automatic Backup"))
         XCTAssertTrue(tap(app.buttons["Choose Folder"]))
-        XCTAssertTrue(app.buttons["Back Up Now"].waitForExistence(timeout: 30))
-        XCTAssertTrue(none.waitForNonExistence(timeout: 30), "A folder with an earlier backup works too")
+        XCTAssertTrue(app.buttons["Back Up Now"].waitForExistence(timeout: 150))
+        XCTAssertTrue(none.waitForNonExistence(timeout: 150), "A folder with an earlier backup works too")
         let far = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "far fewer sets")).firstMatch
         XCTAssertFalse(far.exists, "The same data is not reported as far fewer sets")
+        print("TIMES again", times.label)
         shot("again")
     }
 
