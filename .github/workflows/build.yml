@@ -118,6 +118,7 @@ jobs:
         run: |
           set -euo pipefail
           BRAND="${APP_BRAND_SECRET:-Repforge}"
+          mkdir -p app-build
           xcodebuild archive \
             -project app/Repforge.xcodeproj -scheme Repforge \
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \

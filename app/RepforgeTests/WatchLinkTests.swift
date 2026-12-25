@@ -71,7 +71,8 @@ struct WatchLinkTests {
         }
 
         func lastWorkout() throws -> WatchMessage.Workout {
-            try #require(WatchMessage.decode(WatchMessage.Workout.self, try #require(watch.sent.last)))
+            let message = try #require(watch.sent.last)
+            return try #require(WatchMessage.decode(WatchMessage.Workout.self, message))
         }
     }
 
