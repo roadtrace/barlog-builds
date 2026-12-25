@@ -228,33 +228,33 @@ final class ScreenshotTests: XCTestCase {
     }
 
     /// Settings > Account > Automatic Backup (demo data uses a temporary folder), and the arrow in My Exercises.
-    @MainActor func testAutoBackup() {
+    /// Dark and light are separate tests, so that they can run side by side.
+    @MainActor func testAutoBackup() { autoBackup(light: false) }
+
+    @MainActor func testAutoBackupLight() { autoBackup(light: true) }
+
+    @MainActor private func autoBackup(light: Bool) {
         continueAfterFailure = false
+        prefix = light ? "backup-light-" : "backup-"
         app = XCUIApplication()
-        func text(_ part: String) -> XCUIElement {
-            app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
-        }
-        for light in [false, true] {
-            prefix = light ? "backup-light-" : "backup-"
-            app.launchArguments = light ? ["-RepforgeDemo", "-RepforgeLight"] : ["-RepforgeDemo"]
-            app.launch()
-            XCTAssertTrue(tap(app.staticTexts["My Exercises"], wait: 20))
-            shot("my-exercises")
-            XCTAssertTrue(tap(text("Bench Press")), "The row still opens the exercise")
-            XCTAssertTrue(app.buttons["Log a set"].waitForExistence(timeout: 5))
-            back()
-            back()
-            XCTAssertTrue(tap(app.buttons["Settings"]))
-            XCTAssertTrue(tap(app.buttons["Account"]))
-            shot("account")
-            XCTAssertTrue(tapButton(containing: "Automatic Backup"))
-            shot("off")
-            XCTAssertTrue(tap(app.buttons["Choose Folder"]))
-            XCTAssertTrue(app.buttons["Back Up Now"].waitForExistence(timeout: 5))
-            XCTAssertTrue(text("None yet").waitForNonExistence(timeout: 10), "The first backup was saved")
-            shot("on")
-            app.terminate()
-        }
+        app.launchArguments = light ? ["-RepforgeDemo", "-RepforgeLight"] : ["-RepforgeDemo"]
+        app.launch()
+        XCTAssertTrue(tap(app.staticTexts["My Exercises"], wait: 20))
+        shot("my-exercises")
+        XCTAssertTrue(tapButton(containing: "Bench Press"), "The row still opens the exercise")
+        XCTAssertTrue(app.buttons["Log a set"].waitForExistence(timeout: 5))
+        back()
+        back()
+        XCTAssertTrue(tap(app.buttons["Settings"]))
+        XCTAssertTrue(tap(app.buttons["Account"]))
+        shot("account")
+        XCTAssertTrue(tapButton(containing: "Automatic Backup"))
+        shot("off")
+        XCTAssertTrue(tap(app.buttons["Choose Folder"]))
+        XCTAssertTrue(app.buttons["Back Up Now"].waitForExistence(timeout: 5))
+        let none = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "None yet")).firstMatch
+        XCTAssertTrue(none.waitForNonExistence(timeout: 10), "The first backup was saved")
+        shot("on")
     }
 
     /// Settings > Connect Watch with the pretend watch (WatchLink.swift): choose it, and the set it logs must show up in the app.
