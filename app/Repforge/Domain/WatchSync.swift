@@ -2,7 +2,7 @@ import Foundation
 
 // The iPhone's half of the sync with the Garmin watch app: what the messages say, and how a set from the watch is
 // saved. Own feature, not in the original app. The format is described in PROTOCOL.md of the watch project.
-// Nothing here talks to a watch yet: sending and receiving over Bluetooth is a later stage.
+// Sending and receiving is in WatchLink.swift.
 
 /// Messages are dictionaries of strings, numbers and arrays, the only types a Garmin watch can receive.
 enum WatchMessage {

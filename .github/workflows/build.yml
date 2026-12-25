@@ -15,7 +15,7 @@ on:
       - '.github/workflows/build.yml'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: build-${{ github.ref }}
@@ -28,6 +28,14 @@ jobs:
   build:
     runs-on: macos-15-intel
     timeout-minutes: 45
+    # Preview only: the parts do not depend on each other, so they run side by side.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: unit, only: RepforgeTests }
+          - { part: ui, only: RepforgeUITests/ScreenshotTests/testWatchLink }
+          - { part: archive }
     steps:
       - uses: actions/checkout@v4
       - name: Select newest Xcode and report toolchain
@@ -60,7 +68,8 @@ jobs:
           "$RUNNER_TEMP/xcodegen/xcodegen/bin/xcodegen" --version
       - name: Generate Xcode project
         run: xcodegen generate --spec app/project.yml
-      - name: Unit tests (iOS Simulator)
+      - name: Tests (iOS Simulator)
+        if: matrix.part != 'archive'
         shell: bash
         run: |
           set -euo pipefail
@@ -83,45 +92,26 @@ jobs:
           fi
           echo "Using simulator $UDID"
           echo "$UDID" > app-build/simulator-udid.txt
-          xcodebuild test \
-            -project app/Repforge.xcodeproj -scheme Repforge \
-            -destination "platform=iOS Simulator,id=$UDID" \
-            -derivedDataPath "$PWD/app-build/DerivedDataTest" \
-            -resultBundlePath "$PWD/app-build/tests.xcresult" \
-            -only-testing:RepforgeTests \
-            MARKETING_VERSION="$APP_VERSION" CURRENT_PROJECT_VERSION="$BUILD" \
-            | tee app-build/xcodebuild-test.log
-      - name: Screenshots with demo data (iOS Simulator)
-        if: inputs.screenshots == true
-        continue-on-error: true
-        shell: bash
-        run: |
-          set -uo pipefail
-          UDID=$(cat app-build/simulator-udid.txt)
           mkdir -p app-build/screenshots
           TEST_RUNNER_SCREENSHOT_DIR="$PWD/app-build/screenshots" xcodebuild test \
             -project app/Repforge.xcodeproj -scheme Repforge \
             -destination "platform=iOS Simulator,id=$UDID" \
             -derivedDataPath "$PWD/app-build/DerivedDataTest" \
-            -resultBundlePath "$PWD/app-build/screens.xcresult" \
-            -only-testing:RepforgeUITests/ScreenshotTests/testNextTargetCard \
-            -only-testing:RepforgeUITests/ScreenshotTests/testNewFeatures \
-            | tee app-build/xcodebuild-screens.log
-          if [ -z "$(ls app-build/screenshots 2>/dev/null)" ]; then
-            xcrun xcresulttool export attachments --path app-build/screens.xcresult --output-path app-build/screenshots || true
-          fi
-          ls -la app-build/screenshots
+            -resultBundlePath "$PWD/app-build/tests.xcresult" \
+            -only-testing:${{ matrix.only }} \
+            MARKETING_VERSION="$APP_VERSION" CURRENT_PROJECT_VERSION="$BUILD" \
+            | tee app-build/xcodebuild-test.log
       - name: Screenshots
-        if: inputs.screenshots == true
+        if: always() && matrix.part == 'ui'
         uses: actions/upload-artifact@v4
         with:
           name: Repforge-screenshots-${{ github.run_number }}
           path: |
             app-build/screenshots
-            app-build/xcodebuild-screens.log
           if-no-files-found: warn
           retention-days: 14
       - name: Compile unsigned physical-device archive
+        if: matrix.part == 'archive'
         shell: bash
         env:
           APP_BRAND_SECRET: ${{ secrets.APP_BRAND }}
@@ -139,6 +129,7 @@ jobs:
             APP_BRAND="$BRAND" \
             | tee app-build/xcodebuild-archive.log
       - name: Package and validate IPA
+        if: matrix.part == 'archive'
         id: package
         shell: bash
         run: |
@@ -159,40 +150,11 @@ jobs:
           unzip -tq "$IPA"
           shasum -a 256 "$IPA" > SHA256SUMS.txt
           echo "ipa=app-build/$IPA" >> "$GITHUB_OUTPUT"
-      - name: Downloadable IPA
-        uses: actions/upload-artifact@v4
-        with:
-          name: repforge-${{ env.APP_VERSION }}-${{ env.BUILD }}
-          path: |
-            ${{ steps.package.outputs.ipa }}
-            app-build/SHA256SUMS.txt
-          if-no-files-found: error
-          retention-days: 14
-      - name: Publish to the SideStore source
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        shell: bash
-        run: |
-          set -euo pipefail
-          NOTES=$(git log -1 --format=%s)
-          git config user.name "github-actions[bot]"
-          git config user.email "41898783+github-actions[bot]@users.noreply.github.com"
-          # Publish on top of the newest main, so an earlier build's publish commit never conflicts.
-          # Retry if another build publishes at the same moment.
-          for attempt in 1 2 3; do
-            git fetch -q origin main
-            git reset -q --hard origin/main
-            python3 tools/publish.py "${{ steps.package.outputs.ipa }}" "$APP_VERSION" "$BUILD" "$NOTES"
-            git add source.json builds
-            git commit -q -m "Publish build $BUILD [skip ci]"
-            if git push -q origin HEAD:main; then exit 0; fi
-            sleep 5
-          done
-          echo "Could not publish after 3 attempts."; exit 1
       - name: Build diagnostics
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: Repforge-logs-${{ github.run_number }}
+          name: Repforge-logs-${{ matrix.part }}-${{ github.run_number }}
           path: |
             app-build/*.log
             app-build/tests.xcresult

@@ -103,6 +103,10 @@ struct SystemSync: ViewModifier {
             .task(id: app.data.sets.count) { await Notifier.sync(app.data) }
             .task(id: app.data.runningSession) { await Notifier.sync(app.data) }
             .onChange(of: app.preferences.notepadMode, initial: true) { _, on in UIApplication.shared.isIdleTimerDisabled = on == true }
-            .onChange(of: phase) { _, now in if now == .active { Task { await Notifier.sync(app.data) } } }
+            .onChange(of: phase) { _, now in
+                guard now == .active else { return }
+                Task { await Notifier.sync(app.data) }
+                WatchLink.shared.refresh()  // the date may have changed
+            }
     }
 }

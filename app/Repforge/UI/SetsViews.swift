@@ -46,6 +46,7 @@ struct SetsTab: View {
                         ExerciseListView(workoutId: nil, path: $path, entry: $entry, creating: $creating)
                     case .workout(let id):
                         ExerciseListView(workoutId: id, path: $path, entry: $entry, creating: $creating)
+                            .onAppear { WatchLink.shared.show(id) }
                     case .history(let exerciseId, let workoutId):
                         HistoryView(exerciseId: exerciseId, workoutId: workoutId, path: $path, entry: $entry)
                     case .editSet(let setId, let workoutId):

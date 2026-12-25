@@ -182,6 +182,7 @@ struct SettingsSheet: View {
                     } label: { iconLabel("Unit", "scalemass") }
                     .tint(Theme.secondary)
                     unavailable("Integrations", "heart.text.square")
+                    if WatchLink.shared.isAvailable { watchRow }
                     NavigationLink(value: SettingsPage.shortcuts) { iconLabel("Shortcuts", "square.2.layers.3d") }
                     NavigationLink(value: SettingsPage.display) { iconLabel("Display", "iphone") }
                     NavigationLink(value: SettingsPage.streaks) { iconLabel("Streaks", "flame") }
@@ -225,6 +226,19 @@ struct SettingsSheet: View {
             }
         }
         .interactiveDismissDisabled(flow.isWorking || busy)
+        .onDisappear { WatchLink.shared.refresh() }  // the Next Target settings are not part of the data
+    }
+
+    private var watchRow: some View {
+        NavigationLink {
+            WatchPage()
+        } label: {
+            HStack {
+                iconLabel("Connect Watch", "watch.analog")
+                Spacer()
+                Text(WatchLink.shared.status.text).foregroundStyle(.secondary)
+            }
+        }
     }
 
     private var stepChoices: [Double] { app.unit == .lb ? [1, 2.5, 5, 10] : [0.5, 1, 2.5, 5] }

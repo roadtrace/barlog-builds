@@ -227,6 +227,45 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Settings > Connect Watch with the pretend watch (WatchLink.swift): choose it, and the set it logs must show up in the app.
+    @MainActor func testWatchLink() {
+        continueAfterFailure = false
+        prefix = "watch-"
+        app = XCUIApplication()
+        func text(_ part: String) -> XCUIElement {
+            app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
+        }
+        app.launchArguments = ["-RepforgeDemo"]
+        app.launch()
+        XCTAssertTrue(tap(app.buttons["Settings"], wait: 20))
+        XCTAssertTrue(text("Display").waitForExistence(timeout: 5))
+        XCTAssertFalse(text("Connect Watch").exists, "The public app has no watch row")
+        shot("settings-public")
+
+        app.terminate()
+        app.launchArguments = ["-RepforgeDemo", "-RepforgeDemoWatch"]
+        app.launch()
+        XCTAssertTrue(tap(app.staticTexts["Push"], wait: 20))
+        XCTAssertTrue(tap(app.staticTexts["Bench Press"]))
+        XCTAssertTrue(text("Set 1 of 3").waitForExistence(timeout: 5))
+        back()
+        back()
+        XCTAssertTrue(tap(app.buttons["Settings"]))
+        shot("settings-row")
+        XCTAssertTrue(tapButton(containing: "Connect Watch"))
+        shot("not-set-up")
+        XCTAssertTrue(tap(app.buttons["Choose Watch"]))
+        XCTAssertTrue(text("Demo Watch").waitForExistence(timeout: 5))
+        XCTAssertTrue(text("None yet").waitForNonExistence(timeout: 5), "The set of the watch was received")
+        shot("connected")
+        back()
+        dismissSheet()
+        XCTAssertTrue(tap(app.staticTexts["Push"]))
+        XCTAssertTrue(tap(app.staticTexts["Bench Press"]))
+        XCTAssertTrue(text("Set 2 of 3").waitForExistence(timeout: 5))
+        shot("set-in-the-app")
+    }
+
     @MainActor func testScreens() { runScreens(light: false) }
 
     /// The same walk in light mode (files named "light-..."), to check the light colors.
