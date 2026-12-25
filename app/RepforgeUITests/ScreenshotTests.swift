@@ -251,10 +251,23 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(tapButton(containing: "Automatic Backup"))
         shot("off")
         XCTAssertTrue(tap(app.buttons["Choose Folder"]))
-        XCTAssertTrue(app.buttons["Back Up Now"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Back Up Now"].waitForExistence(timeout: 30))
         let none = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "None yet")).firstMatch
-        XCTAssertTrue(none.waitForNonExistence(timeout: 10), "The first backup was saved")
+        XCTAssertTrue(none.waitForNonExistence(timeout: 30), "The first backup was saved")
         shot("on")
+        guard !light else { return }
+        // A new start with the setting off, and a folder that already has a backup. It is read first, which takes longer.
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(tap(app.buttons["Settings"], wait: 20))
+        XCTAssertTrue(tap(app.buttons["Account"]))
+        XCTAssertTrue(tapButton(containing: "Automatic Backup"))
+        XCTAssertTrue(tap(app.buttons["Choose Folder"]))
+        XCTAssertTrue(app.buttons["Back Up Now"].waitForExistence(timeout: 30))
+        XCTAssertTrue(none.waitForNonExistence(timeout: 30), "A folder with an earlier backup works too")
+        let far = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "far fewer sets")).firstMatch
+        XCTAssertFalse(far.exists, "The same data is not reported as far fewer sets")
+        shot("again")
     }
 
     /// Settings > Connect Watch with the pretend watch (WatchLink.swift): choose it, and the set it logs must show up in the app.

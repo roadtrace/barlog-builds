@@ -6,6 +6,8 @@ struct AutoBackupPage: View {
     @Environment(AppModel.self) private var app
     private let backup = AutoBackup.shared
     @State private var picking = false
+    /// Earlier backups in the new folder are read first. In a cloud folder they may have to be downloaded.
+    @State private var reading = false
     @State private var error: String?
 
     var body: some View {
@@ -24,11 +26,12 @@ struct AutoBackupPage: View {
                     }
                     Button("Back Up Now") { Task { await backup.run(app.data, appVersion: app.appVersion, force: true) } }
                         .disabled(backup.working)
-                    Button("Choose Another Folder") { choose() }
+                    Button("Choose Another Folder") { choose() }.disabled(reading)
                     Button("Turn Off", role: .destructive) { backup.turnOff() }
                 } else {
-                    Button("Choose Folder") { choose() }
+                    Button("Choose Folder") { choose() }.disabled(reading)
                 }
+                if reading { LabeledContent("Checking the folder…") { ProgressView() } }
                 if let problem = error ?? backup.state?.problem { ErrorText(text: problem) }
             } footer: {
                 Text("Saves a copy when you leave the app after a change: one file per day, the newest \(BackupFolder.keep) are kept. A folder in iCloud Drive also survives a lost phone. The files are not encrypted.")
@@ -60,9 +63,12 @@ struct AutoBackupPage: View {
 
     private func use(_ folder: URL) {
         error = nil
+        reading = true
         Task {
+            defer { reading = false }
             do {
                 try await backup.use(folder)
+                reading = false
                 await backup.run(app.data, appVersion: app.appVersion)
             } catch {
                 self.error = "Could not use this folder. \(error.localizedDescription)"
