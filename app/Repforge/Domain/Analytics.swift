@@ -314,6 +314,9 @@ enum Catalog {
         return parts.joined(separator: " ").lowercased()
     }
 
+    /// Builds the lists above. Call it off the main thread: the library file takes a moment to read.
+    static func warmUp() { _ = (byId.count, byWords.count, searchText.count) }
+
     static func entry(_ id: String?) -> CatalogEntry? { id.flatMap { byId[$0] } }
 
     /// The library entry of one of the user's exercises: the linked one, or the one with the same name.
