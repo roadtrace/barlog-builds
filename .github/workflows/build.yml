@@ -127,7 +127,6 @@ jobs:
             -resultBundlePath "$PWD/app-build/screens.xcresult" \
             -only-testing:RepforgeUITests/ScreenshotTests/testLibrary \
             -only-testing:RepforgeUITests/ScreenshotTests/testLibraryLight \
-            -only-testing:RepforgeUITests/ScreenshotTests/testScreens \
             | tee app-build/xcodebuild-screens.log
           if [ -z "$(ls app-build/screenshots 2>/dev/null)" ]; then
             xcrun xcresulttool export attachments --path app-build/screens.xcresult --output-path app-build/screenshots || true

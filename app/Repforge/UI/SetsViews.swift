@@ -532,7 +532,7 @@ struct ExerciseListView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.borderless).tint(.primary)
                 Button { catalogDetail = template.id } label: {
                     Image(systemName: "questionmark.circle").foregroundStyle(Theme.secondary)
                 }

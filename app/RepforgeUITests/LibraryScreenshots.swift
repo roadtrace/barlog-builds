@@ -30,8 +30,8 @@ extension ScreenshotTests {
                 field.typeText("floor press")
                 shot("choose-search")
                 XCTAssertTrue(tapButton(containing: "Floor Press"), "Nothing to choose")
-                sleep(1)
-                XCTAssertFalse(app.navigationBars["Choose Exercise"].exists, "The choice was not saved")
+                XCTAssertTrue(app.navigationBars["Choose Exercise"].waitForNonExistence(timeout: 10), "The choice was not saved")
+                XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Floor Press'")).firstMatch.exists, "Still the old pictures")
                 shot("chosen")
             }
         }
@@ -43,6 +43,12 @@ extension ScreenshotTests {
         let search = app.textFields["Search exercises"]
         XCTAssertTrue(tap(search), "No search field")
         shot("search-empty")
+        let all = app.staticTexts["All Exercises"]
+        for _ in 0..<15 where !all.exists { app.swipeUp() }
+        XCTAssertTrue(all.exists, "The whole library is not listed")
+        app.swipeUp()
+        shot("all-exercises")
+        tap(search)
         search.typeText("cable chest")
         shot("search-results")
         XCTAssertTrue(tap(app.buttons["About Cable Fly"]), "Cable Fly not found")
