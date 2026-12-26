@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.88.0",
+          "buildVersion": "149",
+          "date": "2026-12-26T07:21:52Z",
+          "localizedDescription": "0.88.0: automatic backup to a folder you choose, My Exercises arrow no longer covers the date",
+          "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/repforge-0.88.0-149.ipa",
+          "size": 3504391,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "0.87.0",
           "buildVersion": "134",
           "date": "2026-12-23T11:05:46Z",
@@ -34,15 +43,6 @@
           "localizedDescription": "0.86.2: white toolbar and popup buttons like the original",
           "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/repforge-0.86.2-121.ipa",
           "size": 3380703,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "0.86.1",
-          "buildVersion": "120",
-          "date": "2026-12-18T08:44:39Z",
-          "localizedDescription": "0.86.1: green buttons back",
-          "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/repforge-0.86.1-120.ipa",
-          "size": 3378035,
           "minOSVersion": "26.0"
         }
       ],
