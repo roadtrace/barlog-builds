@@ -249,10 +249,13 @@ enum Anatomy {
 
 struct CatalogEntry: Identifiable, Sendable {
     let id: String, name: String, primary: [String], secondary: [String], equipment: String, category: String, aliases: [String]
+    /// Pictures and instructions (ExerciseLibrary.swift); nil for a template without them.
+    var info: LibraryExercise? = nil
 }
 
 enum Catalog {
-    static let entries: [CatalogEntry] = [
+    /// The 24 templates of the web app. They stay first ("By Popularity") and keep their ids.
+    static let classic: [CatalogEntry] = [
         .init(id: "Dumbbell_Bench_Press", name: "Dumbbell Bench Press", primary: ["chest"], secondary: ["shoulders", "triceps"], equipment: "dumbbell", category: "Upper Body", aliases: ["Flat Dumbbell Press"]),
         .init(id: "Barbell_Bench_Press_-_Medium_Grip", name: "Barbell Bench Press - Medium Grip", primary: ["chest"], secondary: ["shoulders", "triceps"], equipment: "barbell", category: "Upper Body", aliases: ["Barbell Bench Press"]),
         .init(id: "Dumbbell_Shoulder_Press", name: "Dumbbell Shoulder Press", primary: ["shoulders"], secondary: ["triceps"], equipment: "dumbbell", category: "Upper Body", aliases: []),
@@ -279,21 +282,59 @@ enum Catalog {
         .init(id: "Dumbbell_Side_Bend", name: "Dumbbell Side Bend", primary: ["abdominals"], secondary: [], equipment: "dumbbell", category: "Core", aliases: []),
     ]
 
-    static func entry(_ id: String?) -> CatalogEntry? { entries.first { $0.id == id } }
+    /// The classic templates, then the rest of the exercise library from A to Z.
+    static let entries: [CatalogEntry] = merge(classic, ExerciseLibrary.exercises)
 
-    private static func key(_ name: String) -> String {
-        String(name.precomposedStringWithCanonicalMapping.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            .unicodeScalars.filter { CharacterSet.letters.contains($0) || CharacterSet.decimalDigits.contains($0) }.map(Character.init))
+    static func merge(_ classic: [CatalogEntry], _ library: [LibraryExercise]) -> [CatalogEntry] {
+        func entry(_ e: LibraryExercise, _ more: [String] = []) -> CatalogEntry {
+            CatalogEntry(id: e.id, name: e.name, primary: e.primary, secondary: e.secondary, equipment: e.equipment,
+                         category: e.category, aliases: e.aliases + more, info: e)
+        }
+        let old = Set(classic.map(\.id))
+        let detailed = Dictionary(library.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let first = classic.map { c in detailed[c.id].map { entry($0, [c.name] + c.aliases) } ?? c }
+        return first + library.filter { !old.contains($0.id) }.map { entry($0) }
+    }
+
+    private static let byId = Dictionary(entries.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+
+    /// Entries with pictures by their plain words. Real names win over the everyday names.
+    private static let byWords: [String: CatalogEntry] = {
+        var map: [String: CatalogEntry] = [:]
+        let detailed = entries.filter { $0.info != nil }
+        for e in detailed { map[ExerciseLibrary.words(e.name)] = map[ExerciseLibrary.words(e.name)] ?? e }
+        for e in detailed {
+            for alias in e.aliases where map[ExerciseLibrary.words(alias)] == nil { map[ExerciseLibrary.words(alias)] = e }
+        }
+        return map
+    }()
+
+    private static let searchText: [String] = entries.map { e in
+        let parts: [String] = [e.name] + e.aliases + e.primary + [e.equipment]
+        return parts.joined(separator: " ").lowercased()
+    }
+
+    static func entry(_ id: String?) -> CatalogEntry? { id.flatMap { byId[$0] } }
+
+    /// The library entry of one of the user's exercises: the linked one, or the one with the same name.
+    static func entry(for exercise: ExerciseRecord) -> CatalogEntry? {
+        entry(exercise.catalogId) ?? byWords[ExerciseLibrary.words(exercise.name)]
     }
 
     static func matches(_ entry: CatalogEntry, _ exercises: [ExerciseRecord]) -> [ExerciseRecord] {
-        let names = ([entry.name] + entry.aliases).map(key)
-        return exercises.filter { $0.catalogId == entry.id || names.contains(key($0.name)) }
+        let names = Set(([entry.name] + entry.aliases).map(ExerciseLibrary.words))
+        return exercises.filter { $0.catalogId == entry.id || names.contains(ExerciseLibrary.words($0.name)) }
     }
 
-    /// searchLibraryCatalog(): every word must appear in the name or an alias.
+    /// Every word must appear in the name, an alias, a main muscle or the equipment. Names that start with the text come first.
     static func searchLibrary(_ query: String) -> [CatalogEntry] {
         let words = query.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
-        return entries.filter { e in let text = ([e.name] + e.aliases).joined(separator: " ").lowercased(); return words.allSatisfy(text.contains) }
+        guard let first = words.first else { return entries }
+        var groups: [[CatalogEntry]] = [[], [], []]
+        for (e, text) in zip(entries, searchText) where words.allSatisfy({ text.contains($0) }) {
+            let name = e.name.lowercased()
+            groups[name.hasPrefix(first) ? 0 : words.allSatisfy({ name.contains($0) }) ? 1 : 2].append(e)
+        }
+        return groups.flatMap { $0 }
     }
 }

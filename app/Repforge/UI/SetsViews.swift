@@ -46,6 +46,7 @@ struct SetsTab: View {
                         ExerciseListView(workoutId: nil, path: $path, entry: $entry, creating: $creating)
                     case .workout(let id):
                         ExerciseListView(workoutId: id, path: $path, entry: $entry, creating: $creating)
+                            .onAppear { WatchLink.shared.show(id) }
                     case .history(let exerciseId, let workoutId):
                         HistoryView(exerciseId: exerciseId, workoutId: workoutId, path: $path, entry: $entry)
                     case .editSet(let setId, let workoutId):
@@ -315,10 +316,7 @@ struct ExerciseListView: View {
             } else if !saved.isEmpty {
                 Section {
                     ForEach(saved, id: \.0.id) { exercise, prescription in
-                        // In a workout the original shows no row chevron: a hidden link keeps navigation.
-                        ZStack {
-                            NavigationLink(value: SetsRoute.history(exerciseId: exercise.id, workoutId: workoutId)) { EmptyView() }
-                                .opacity(workoutId == nil ? 1 : 0)
+                        rowLink(exercise.id) {
                             ExerciseRow(exercise: exercise, prescription: workoutId == nil ? nil : prescription,
                                         last: latest[exercise.id], showHelp: preference.showHelp, bold: workoutId != nil)
                         }
@@ -386,6 +384,19 @@ struct ExerciseListView: View {
         .sheet(isPresented: $showOrganize) { OrganizeSheet(workoutId: workoutId) }
         .sheet(item: Binding(get: { catalogDetail.map(IdBox.init) }, set: { catalogDetail = $0?.id })) { box in
             CatalogDetailSheet(catalogId: box.id, workoutId: workoutId)
+        }
+    }
+
+    /// In a workout the original shows no row chevron: a hidden link behind the row keeps navigation.
+    @ViewBuilder private func rowLink(_ exerciseId: String, @ViewBuilder row: () -> ExerciseRow) -> some View {
+        let route = SetsRoute.history(exerciseId: exerciseId, workoutId: workoutId)
+        if workoutId == nil {
+            NavigationLink(value: route) { row() }
+        } else {
+            ZStack {
+                NavigationLink(value: route) { EmptyView() }.opacity(0)
+                row()
+            }
         }
     }
 
@@ -465,47 +476,9 @@ struct ExerciseListView: View {
     @ViewBuilder
     private func catalogSection(memberIds: Set<String>) -> some View {
         let results = Catalog.searchLibrary(query)
+        let searching = !query.trimmingCharacters(in: .whitespaces).isEmpty
         Section {
-            ForEach(results) { template in
-                let existing = data.exercises.first { $0.catalogId == template.id && $0.archivedAt == nil }
-                let included = existing != nil && (workoutId == nil || memberIds.contains(existing!.id))
-                if let existing, included {
-                    HStack(spacing: 12) {
-                        if let workoutId {
-                            MembershipToggle(included: true, name: existing.name) { toggle(workoutId, existing.id, false) }.disabled(busy)
-                        } else {
-                            Image(systemName: "checkmark").foregroundStyle(Theme.green)
-                        }
-                        NavigationLink(value: SetsRoute.history(exerciseId: existing.id, workoutId: workoutId)) { Text(existing.name) }
-                    }
-                } else {
-                    HStack(spacing: 12) {
-                        // Original (measured 2026-12-11): thin green plus #60D26D in a gray circle #2C2C2F.
-                        Button { addTemplate(template.id, memberIds: memberIds) } label: {
-                            Image(systemName: "plus").font(.system(size: 15, weight: .medium))
-                                .foregroundStyle(Color(dark: 0x60D26D, light: 0x34C759))
-                                .frame(width: 21, height: 21)
-                                .background(Color(dark: 0x2C2C2F, light: 0xE5E5EA), in: .circle)
-                        }
-                        .buttonStyle(.borderless)
-                        .disabled(busy || workout?.archivedAt != nil)
-                        .accessibilityLabel("Add \(template.name)")
-                        Button { catalogDetail = template.id } label: {
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(template.name).foregroundStyle(.primary)
-                                Text(template.primary.joined(separator: ", ")).font(.footnote).foregroundStyle(.secondary)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .buttonStyle(.borderless)
-                        Button { catalogDetail = template.id } label: {
-                            Image(systemName: "questionmark.circle").foregroundStyle(Theme.secondary)
-                        }
-                            .buttonStyle(.borderless)
-                            .accessibilityLabel("About \(template.name)")
-                    }
-                }
-            }
+            ForEach(searching ? results : Array(results.prefix(Catalog.classic.count))) { catalogRow($0, memberIds: memberIds) }
             if results.isEmpty {
                 Text(query.trimmingCharacters(in: .whitespaces).isEmpty ? "No catalog exercises." : "No matching catalog exercises. Create your own above.")
                     .font(.footnote).foregroundStyle(.secondary)
@@ -515,7 +488,57 @@ struct ExerciseListView: View {
             }
         } header: {
             // Original: gray "By Popularity" headline above the catalog card, not small caps.
-            Text("By Popularity").font(.headline).foregroundStyle(Color(dark: 0x8D8D92, light: 0x8A8A8E)).textCase(nil)
+            Text(searching ? "Exercise Library" : "By Popularity").font(.headline).foregroundStyle(Color(dark: 0x8D8D92, light: 0x8A8A8E)).textCase(nil)
+        }
+        if !searching, results.count > Catalog.classic.count {
+            Section {
+                ForEach(Array(results.dropFirst(Catalog.classic.count))) { catalogRow($0, memberIds: memberIds) }
+            } header: {
+                Text("All Exercises").font(.headline).foregroundStyle(Color(dark: 0x8D8D92, light: 0x8A8A8E)).textCase(nil)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func catalogRow(_ template: CatalogEntry, memberIds: Set<String>) -> some View {
+        let existing = data.exercises.first { $0.catalogId == template.id && $0.archivedAt == nil }
+        let included = existing != nil && (workoutId == nil || memberIds.contains(existing!.id))
+        if let existing, included {
+            HStack(spacing: 12) {
+                if let workoutId {
+                    MembershipToggle(included: true, name: existing.name) { toggle(workoutId, existing.id, false) }.disabled(busy)
+                } else {
+                    Image(systemName: "checkmark").foregroundStyle(Theme.green)
+                }
+                NavigationLink(value: SetsRoute.history(exerciseId: existing.id, workoutId: workoutId)) { Text(existing.name) }
+            }
+        } else {
+            HStack(spacing: 12) {
+                // Original (measured 2026-12-11): thin green plus #60D26D in a gray circle #2C2C2F.
+                Button { addTemplate(template.id, memberIds: memberIds) } label: {
+                    Image(systemName: "plus").font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(Color(dark: 0x60D26D, light: 0x34C759))
+                        .frame(width: 21, height: 21)
+                        .background(Color(dark: 0x2C2C2F, light: 0xE5E5EA), in: .circle)
+                }
+                .buttonStyle(.borderless)
+                .disabled(busy || workout?.archivedAt != nil)
+                .accessibilityLabel("Add \(template.name)")
+                if let info = template.info { LibraryThumb(exercise: info) }
+                Button { catalogDetail = template.id } label: {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(template.name).foregroundStyle(.primary)
+                        Text(template.primary.joined(separator: ", ")).font(.footnote).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.borderless)
+                Button { catalogDetail = template.id } label: {
+                    Image(systemName: "questionmark.circle").foregroundStyle(Theme.secondary)
+                }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("About \(template.name)")
+            }
         }
     }
 

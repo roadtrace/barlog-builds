@@ -18,7 +18,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: build
+  group: build-${{ github.ref }}
   cancel-in-progress: false
 
 env:
@@ -58,6 +58,27 @@ jobs:
           unzip -q xcodegen.zip -d "$RUNNER_TEMP/xcodegen"
           echo "$RUNNER_TEMP/xcodegen/xcodegen/bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/xcodegen/xcodegen/bin/xcodegen" --version
+      # Pictures and texts of the exercise library: free inside the app, not to be republished, so they are
+      # fetched from RepDB itself (fixed version), recolored here and only end up in the app.
+      - name: Exercise library cache
+        id: library
+        uses: actions/cache@v4
+        with:
+          path: app/ExerciseLibrary
+          key: library-240f80216db1-${{ hashFiles('tools/library.py') }}
+      - name: Make the exercise library
+        if: steps.library.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q "$RUNNER_TEMP/repdb"
+          git -C "$RUNNER_TEMP/repdb" fetch -q --depth 1 https://github.com/RepDB/exercise-dataset.git 240f80216db18050f19d9cd8402ca126476d2b96
+          git -C "$RUNNER_TEMP/repdb" checkout -q FETCH_HEAD
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q pillow numpy scipy
+          "$RUNNER_TEMP/venv/bin/python" tools/library.py "$RUNNER_TEMP/repdb" app/ExerciseLibrary
+      - name: Check the exercise library
+        run: test -s app/ExerciseLibrary/library.json && test "$(ls app/ExerciseLibrary/*.webp | wc -l)" -eq 1231
       - name: Generate Xcode project
         run: xcodegen generate --spec app/project.yml
       - name: Unit tests (iOS Simulator)
@@ -104,7 +125,9 @@ jobs:
             -destination "platform=iOS Simulator,id=$UDID" \
             -derivedDataPath "$PWD/app-build/DerivedDataTest" \
             -resultBundlePath "$PWD/app-build/screens.xcresult" \
-            -only-testing:RepforgeUITests \
+            -only-testing:RepforgeUITests/ScreenshotTests/testLibrary \
+            -only-testing:RepforgeUITests/ScreenshotTests/testLibraryLight \
+            -only-testing:RepforgeUITests/ScreenshotTests/testScreens \
             | tee app-build/xcodebuild-screens.log
           if [ -z "$(ls app-build/screenshots 2>/dev/null)" ]; then
             xcrun xcresulttool export attachments --path app-build/screens.xcresult --output-path app-build/screenshots || true

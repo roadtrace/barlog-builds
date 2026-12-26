@@ -73,6 +73,9 @@ enum Vocabulary {
             .lowercased(with: Locale(identifier: "en_US"))
     }
 
+    /// A template of the web app, or an exercise of the bundled library (ExerciseLibrary.swift).
+    static func isCatalogId(_ id: String) -> Bool { catalogIds.contains(id) || id.wholeMatch(of: /repdb:[a-z0-9-]{1,80}/) != nil }
+
     /// IDs of CATALOG in src/catalog/catalog.ts (revision b0eed061, free-exercise-db, Unlicense).
     static let catalogIds: Set<String> = [
         "Dumbbell_Bench_Press", "Barbell_Bench_Press_-_Medium_Grip", "Dumbbell_Shoulder_Press", "Seated_Cable_Rows",

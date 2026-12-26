@@ -295,6 +295,9 @@ struct CatalogDetailSheet: View {
                 if let entry = Catalog.entry(catalogId) {
                     let matches = Catalog.matches(entry, app.data.exercises)
                     let linked = app.data.exercises.first { $0.catalogId == entry.id }
+                    if let info = entry.info {
+                        Section { ExerciseMotion(exercise: info).listRowInsets(EdgeInsets()) }
+                    }
                     Section(entry.name) {
                         LabeledContent("Primary", value: entry.primary.joined(separator: ", "))
                         LabeledContent("Secondary", value: entry.secondary.isEmpty ? "None listed" : entry.secondary.joined(separator: ", "))
@@ -349,8 +352,14 @@ struct CatalogDetailSheet: View {
                         }
                         .disabled(busy)
                     }
-                    Section {
-                        Text("Catalog source: free-exercise-db (Unlicense), github.com/yuhonas/free-exercise-db").font(.footnote).foregroundStyle(.secondary)
+                    if let info = entry.info {
+                        Section { Text(info.about) }
+                        LibraryGuide(exercise: info)
+                        Section { LibraryCredit() }
+                    } else {
+                        Section {
+                            Text("Catalog source: free-exercise-db (Unlicense), github.com/yuhonas/free-exercise-db").font(.footnote).foregroundStyle(.secondary)
+                        }
                     }
                     if let error { ErrorText(text: error) }
                 }
@@ -418,6 +427,10 @@ struct ExerciseOptionSheet: View {
     @State private var error: String?
     @State private var showDefaultRest = false
     @State private var showSearch = false
+    @State private var showLibrary = false
+
+    /// Pictures and instructions of this exercise, when the library has it.
+    private var library: LibraryExercise? { app.data.exercise(exerciseId).flatMap { Catalog.entry(for: $0)?.info } }
 
     var body: some View {
         if option == .muscles {
@@ -459,13 +472,14 @@ struct ExerciseOptionSheet: View {
                     }
                     .onAppear(perform: prepare)
                     .sheet(isPresented: $showDefaultRest) { RestDefaultSheet() }
+                    .sheet(isPresented: $showLibrary) { LibraryPickerSheet(exerciseId: exerciseId) }
                     .fullScreenCover(isPresented: $showSearch) {
                         if let url = searchURL { SafariView(url: url).ignoresSafeArea() }
                     }
             }
             .interactiveDismissDisabled(busy)
             // Original: Properties is a half-height sheet.
-            .presentationDetents((option == .properties || option == .about) ? Set<PresentationDetent>([.medium, .large]) : [.large])
+            .presentationDetents((option == .properties || (option == .about && library == nil)) ? Set<PresentationDetent>([.medium, .large]) : [.large])
             .presentationDragIndicator(option == .about ? .visible : .automatic)
         }
     }
@@ -589,9 +603,13 @@ struct ExerciseOptionSheet: View {
             EmptyView()
         case .about:
             if let e = app.data.exercise(exerciseId) {
+                if let library {
+                    Section { ExerciseMotion(exercise: library).listRowInsets(EdgeInsets()) }
+                }
                 if let d = e.description, !d.isEmpty {
                     Section { Text(d) }
                 }
+                if let library { LibraryGuide(exercise: library) }
                 Section {
                     if muscleNames(e).isEmpty {
                         Text("None").foregroundStyle(.secondary)
@@ -616,6 +634,17 @@ struct ExerciseOptionSheet: View {
                 }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
+                if !ExerciseLibrary.exercises.isEmpty {
+                    Section {
+                        Button(library == nil ? "Choose from the Library" : "Choose Another Exercise") { showLibrary = true }
+                    } footer: {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(library.map { "Pictures and steps: \($0.name). Your name, sets and notes stay the same if you change it." }
+                                 ?? "Adds pictures and steps. Your name, sets and notes stay the same.")
+                            if library != nil { LibraryCredit() }
+                        }
+                    }
+                }
             }
         }
         if let error { ErrorText(text: error) }
@@ -643,7 +672,8 @@ struct ExerciseOptionSheet: View {
 
     private func muscleNames(_ e: ExerciseRecord) -> [String] {
         let all = Anatomy.allMuscles(app.data.customMuscles)
-        return (e.muscleIds ?? []).compactMap { id in all.first { $0.id == id }?.name }
+        let own = e.muscleIds ?? []
+        return (own.isEmpty ? library?.muscleIds ?? [] : own).compactMap { id in all.first { $0.id == id }?.name }
     }
 
     private func trackingNames(_ e: ExerciseRecord) -> [String] {

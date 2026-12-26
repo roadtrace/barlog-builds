@@ -26,6 +26,10 @@ targets:
       - path: Repforge
         excludes:
           - Info.plist
+      # Made during the build by scripts/public-repforge/library.py; never committed (license of the pictures).
+      - path: ExerciseLibrary
+        type: folder
+        optional: true
       - Shared
     dependencies:
       - target: RepforgeWidget
