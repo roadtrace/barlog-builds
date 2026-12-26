@@ -19,6 +19,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "0.89.0",
+          "buildVersion": "154",
+          "date": "2026-12-26T09:38:04Z",
+          "localizedDescription": "0.89.0: 708 exercises with pictures, steps and tips in search and About Exercise",
+          "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/repforge-0.89.0-154.ipa",
+          "size": 19792974,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "0.88.0",
           "buildVersion": "149",
           "date": "2026-12-26T07:21:52Z",
@@ -34,15 +43,6 @@
           "localizedDescription": "0.87.0: next target card with bonus sets, one rest dial everywhere, white popup buttons",
           "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/repforge-0.87.0-134.ipa",
           "size": 3424579,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "0.86.2",
-          "buildVersion": "121",
-          "date": "2026-12-18T09:41:52Z",
-          "localizedDescription": "0.86.2: white toolbar and popup buttons like the original",
-          "downloadURL": "https://roadtrace.github.io/barlog-builds/builds/repforge-0.86.2-121.ipa",
-          "size": 3380703,
           "minOSVersion": "26.0"
         }
       ],
