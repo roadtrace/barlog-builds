@@ -227,6 +227,88 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Settings > Account > Automatic Backup (demo data uses a temporary folder), and the arrow in My Exercises.
+    /// Dark and light are separate tests, so that they can run side by side.
+    @MainActor func testAutoBackup() { autoBackup(light: false) }
+
+    @MainActor func testAutoBackupLight() { autoBackup(light: true) }
+
+    @MainActor private func autoBackup(light: Bool) {
+        continueAfterFailure = false
+        prefix = light ? "backup-light-" : "backup-"
+        app = XCUIApplication()
+        app.launchArguments = light ? ["-RepforgeDemo", "-RepforgeLight"] : ["-RepforgeDemo"]
+        app.launch()
+        XCTAssertTrue(tap(app.staticTexts["My Exercises"], wait: 20))
+        shot("my-exercises")
+        XCTAssertTrue(tapButton(containing: "Bench Press"), "The row still opens the exercise")
+        XCTAssertTrue(app.buttons["Log a set"].waitForExistence(timeout: 5))
+        back()
+        back()
+        XCTAssertTrue(tap(app.buttons["Settings"]))
+        XCTAssertTrue(tap(app.buttons["Account"]))
+        shot("account")
+        XCTAssertTrue(tapButton(containing: "Automatic Backup"))
+        shot("off")
+        XCTAssertTrue(tap(app.buttons["Choose Folder"]))
+        XCTAssertTrue(app.buttons["Back Up Now"].waitForExistence(timeout: 30))
+        let none = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "None yet")).firstMatch
+        XCTAssertTrue(none.waitForNonExistence(timeout: 30), "The first backup was saved")
+        shot("on")
+        guard !light else { return }
+        // A new start with the setting off, and a folder that already has a backup. It is read first, which takes longer.
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(tap(app.buttons["Settings"], wait: 20))
+        XCTAssertTrue(tap(app.buttons["Account"]))
+        XCTAssertTrue(tapButton(containing: "Automatic Backup"))
+        XCTAssertTrue(tap(app.buttons["Choose Folder"]))
+        XCTAssertTrue(app.buttons["Back Up Now"].waitForExistence(timeout: 30))
+        XCTAssertTrue(none.waitForNonExistence(timeout: 30), "A folder with an earlier backup works too")
+        let far = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "far fewer sets")).firstMatch
+        XCTAssertFalse(far.exists, "The same data is not reported as far fewer sets")
+        shot("again")
+    }
+
+    /// Settings > Connect Watch with the pretend watch (WatchLink.swift): choose it, and the set it logs must show up in the app.
+    @MainActor func testWatchLink() {
+        continueAfterFailure = false
+        prefix = "watch-"
+        app = XCUIApplication()
+        func text(_ part: String) -> XCUIElement {
+            app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
+        }
+        app.launchArguments = ["-RepforgeDemo"]
+        app.launch()
+        XCTAssertTrue(tap(app.buttons["Settings"], wait: 20))
+        XCTAssertTrue(text("Display").waitForExistence(timeout: 5))
+        XCTAssertFalse(text("Connect Watch").exists, "The public app has no watch row")
+        shot("settings-public")
+
+        app.terminate()
+        app.launchArguments = ["-RepforgeDemo", "-RepforgeDemoWatch"]
+        app.launch()
+        XCTAssertTrue(tap(app.staticTexts["Push"], wait: 20))
+        XCTAssertTrue(tap(app.staticTexts["Bench Press"]))
+        XCTAssertTrue(text("Set 1 of 3").waitForExistence(timeout: 5))
+        back()
+        back()
+        XCTAssertTrue(tap(app.buttons["Settings"]))
+        shot("settings-row")
+        XCTAssertTrue(tapButton(containing: "Connect Watch"))
+        shot("not-set-up")
+        XCTAssertTrue(tap(app.buttons["Choose Watch"]))
+        XCTAssertTrue(text("Demo Watch").waitForExistence(timeout: 5))
+        XCTAssertTrue(text("None yet").waitForNonExistence(timeout: 5), "The set of the watch was received")
+        shot("connected")
+        back()
+        dismissSheet()
+        XCTAssertTrue(tap(app.staticTexts["Push"]))
+        XCTAssertTrue(tap(app.staticTexts["Bench Press"]))
+        XCTAssertTrue(text("Set 2 of 3").waitForExistence(timeout: 5))
+        shot("set-in-the-app")
+    }
+
     @MainActor func testScreens() { runScreens(light: false) }
 
     /// The same walk in light mode (files named "light-..."), to check the light colors.

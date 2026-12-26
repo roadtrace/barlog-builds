@@ -39,7 +39,7 @@ struct RootView: View {
         .tabBarMinimizeBehavior(.onScrollDown)
         // Tapping the rest timer Live Activity opens the latest exercise's page.
         .onOpenURL { url in
-            guard url.host == "latest-exercise" else { return }
+            guard !WatchLink.shared.opened(url), url.host == "latest-exercise" else { return }
             app.openLatestExercise()
         }
         // Any request to open an exercise (Live Activity tap, rest timer bar tap) shows the Sets tab.

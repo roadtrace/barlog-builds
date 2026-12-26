@@ -19,6 +19,7 @@ struct RepforgeApp: App {
         // A Live Activity button can launch the app in the background with no window, so the
         // button handler is installed here rather than when the first screen appears.
         LiveActivityController.shared.install(model)
+        WatchLink.shared.install(model)
     }
 
     var body: some Scene {
@@ -175,6 +176,8 @@ final class AppModel {
                 Sounds.play(.sessionFinish)
             }
         }
+        WatchLink.shared.refresh()
+        AutoBackup.shared.dataChanged()
     }
 
     func show(_ text: String, undo: Bool = false, seconds: Double = 2) {

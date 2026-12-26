@@ -99,10 +99,17 @@ struct SystemSync: ViewModifier {
     func body(content: Content) -> some View {
         content
             .modifier(LiveActivitySync())
+            .task { await AutoBackup.shared.open(app) }
             .task(id: app.data.preferences) { await Notifier.sync(app.data) }
             .task(id: app.data.sets.count) { await Notifier.sync(app.data) }
             .task(id: app.data.runningSession) { await Notifier.sync(app.data) }
             .onChange(of: app.preferences.notepadMode, initial: true) { _, on in UIApplication.shared.isIdleTimerDisabled = on == true }
-            .onChange(of: phase) { _, now in if now == .active { Task { await Notifier.sync(app.data) } } }
+            .onChange(of: phase) { _, now in
+                if now == .background { AutoBackup.shared.leave(app) }
+                guard now == .active else { return }
+                Task { await Notifier.sync(app.data) }
+                Task { await AutoBackup.shared.open(app) }
+                WatchLink.shared.refresh()  // the date may have changed
+            }
     }
 }

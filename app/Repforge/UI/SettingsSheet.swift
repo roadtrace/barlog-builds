@@ -96,6 +96,12 @@ struct PreparedFile: Identifiable, Equatable {
 /// Writes backup and CSV exports off the main thread (SettingsSheet.tsx export steps).
 enum ExportFile {
     @concurrent static func json(_ data: BackupData, appVersion: String) async throws -> PreparedFile {
+        let (bytes, exportedAt) = try backup(data, appVersion: appVersion)
+        return try write(bytes, name: "\(StoredNames.base)-\(exportedAt.prefix(10)).json", made: exportedAt)
+    }
+
+    /// The bytes of a JSON backup and the time in it. Also used by AutoBackup.swift.
+    static func backup(_ data: BackupData, appVersion: String) throws -> (Data, String) {
         let exportedAt = Dates.isoTimestamp(Dates.now())
         let backup = Backup(format: BackupValidator.format, formatVersion: 10, schemaVersion: 10, appVersion: appVersion, exportedAt: exportedAt, data: data)
         try BackupValidator.validate(data: data)
@@ -103,7 +109,7 @@ enum ExportFile {
         encoder.outputFormatting = [.withoutEscapingSlashes]
         let bytes = try encoder.encode(backup)
         _ = try BackupValidator.parse(bytes)   // the file must import again before it is offered
-        return try write(bytes, name: "\(StoredNames.base)-\(exportedAt.prefix(10)).json", made: exportedAt)
+        return (bytes, exportedAt)
     }
 
     @concurrent static func csv(_ data: BackupData, sets: Bool) async throws -> PreparedFile {
@@ -182,6 +188,7 @@ struct SettingsSheet: View {
                     } label: { iconLabel("Unit", "scalemass") }
                     .tint(Theme.secondary)
                     unavailable("Integrations", "heart.text.square")
+                    if WatchLink.shared.isAvailable { watchRow }
                     NavigationLink(value: SettingsPage.shortcuts) { iconLabel("Shortcuts", "square.2.layers.3d") }
                     NavigationLink(value: SettingsPage.display) { iconLabel("Display", "iphone") }
                     NavigationLink(value: SettingsPage.streaks) { iconLabel("Streaks", "flame") }
@@ -225,6 +232,19 @@ struct SettingsSheet: View {
             }
         }
         .interactiveDismissDisabled(flow.isWorking || busy)
+        .onDisappear { WatchLink.shared.refresh() }  // the Next Target settings are not part of the data
+    }
+
+    private var watchRow: some View {
+        NavigationLink {
+            WatchPage()
+        } label: {
+            HStack {
+                iconLabel("Connect Watch", "watch.analog")
+                Spacer()
+                Text(WatchLink.shared.status.text).foregroundStyle(.secondary)
+            }
+        }
     }
 
     private var stepChoices: [Double] { app.unit == .lb ? [1, 2.5, 5, 10] : [0.5, 1, 2.5, 5] }
@@ -395,6 +415,7 @@ private struct SettingsPageView: View {
             } label: { Label(stage?.hasPrefix("Prep") == true ? stage! : "Export JSON", systemImage: "square.and.arrow.down") }
             Button { pickingJson = true } label: { Label("Import JSON", systemImage: "doc.badge.arrow.up") }
                 .disabled(app.store == nil)
+            autoBackupRow
             NavigationLink { CsvImportView() } label: { Label("Import from \(Brand.name) CSV", systemImage: "tablecells") }
         } header: { Text("Backup & Import") } footer: {
             Text("Import replaces all data in \(Brand.name) Native only. The web app and the backup file are not changed.")
@@ -405,6 +426,18 @@ private struct SettingsPageView: View {
                 ShareLink(item: prepared.url) { Label("Share / Save to Files", systemImage: "square.and.arrow.up") }
                 Text("Choose Save to Files in the share sheet. Confirm the file is present before closing Settings.")
                     .font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var autoBackupRow: some View {
+        NavigationLink {
+            AutoBackupPage()
+        } label: {
+            HStack {
+                Label("Automatic Backup", systemImage: "clock.arrow.2.circlepath")
+                Spacer()
+                Text(AutoBackup.shared.summary).foregroundStyle(.secondary)
             }
         }
     }
