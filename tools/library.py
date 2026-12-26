@@ -56,7 +56,8 @@ ALIASES = {
     "v-bar-tricep-pushdown": ["Tricep Pushdown (Triangle Bar)", "Tricep Pushdown (Triangle Bar/EZ Bar)"],
     "cable-lateral-raise": ["Single Arm Cable Lateral Raise"], "one-arm-lat-pulldown": ["Single Arm Pulldown", "Alternating Single Arm Pulldown"],
     "db-bench-press": ["Flat Dumbbell Press"], "cable-crunch": ["Kneeling Cable Crunch", "Kneeling Cable Crunch With Rope"],
-    "cable-front-raise": ["Cable Front Delt Raise"],
+    "cable-front-raise": ["Cable Front Delt Raise"], "seated-dip-machine": ["Tricep Dips", "Machine Dips"],
+    "single-arm-tricep-pushdown": ["Single Arm Tricep Extension", "Single Arm Cable Tricep Extension"],
     "decline-bench-press-barbell": ["Decline Bench Press", "Decline Press"],
 }
 

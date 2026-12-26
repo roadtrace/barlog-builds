@@ -49,7 +49,7 @@ struct ExerciseLibraryTests {
             "Kneeling Cable Crunch With Rope": "Cable Crunch", "Calf Raise": "Standing Calf Raise", "Squats": "Barbell Back Squat",
             "Reverse Grip Lat Pulldown": "Reverse Grip Lat Pulldown", "Cable Front Delt Raise": "Cable Front Raise", "Rear Delt Rope Pull": "Cable Face Pull",
             "Overhead Triceps Extension": "Overhead Tricep Extension", "Barbell Bench Press - Medium Grip": "Barbell Bench Press",
-            "Dumbbell Bicep Curl": "Dumbbell Bicep Curl",
+            "Dumbbell Bicep Curl": "Dumbbell Bicep Curl", "Tricep Dips": "Seated Dip Machine", "Single Arm Tricep Ext.": "Single Arm Tricep Pushdown",
         ]
         for (name, library) in expected { #expect(Catalog.entry(for: exercise(name))?.name == library, "\(name)") }
         #expect(Catalog.entry(for: exercise("My own thing")) == nil)
