@@ -60,6 +60,7 @@ enum ExerciseLibrary {
         "db": ["dumbbell"], "bb": ["barbell"], "kb": ["kettlebell"], "flye": ["fly"], "flie": ["fly"], "calve": ["calf"],
         "skullcrusher": ["skull", "crusher"], "pushup": ["push", "up"], "pullup": ["pull", "up"], "chinup": ["chin", "up"], "situp": ["sit", "up"],
         "trapbar": ["hex", "bar"], "trap": ["hex"],
+        "dumbell": ["dumbbell"], "dumbel": ["dumbbell"], "traingle": ["triangle"],   // common typing mistakes
     ]
 
     private static func singular(_ word: String) -> String {

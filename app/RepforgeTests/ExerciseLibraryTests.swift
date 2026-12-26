@@ -35,6 +35,21 @@ struct ExerciseLibraryTests {
             "Decline Bench Press": "Decline Barbell Bench Press", "Hip Abduction Machine": "Machine Hip Abduction",
             "Hip Adduction Machine": "Hip Adduction", "Overhead Triceps Extension Ez Bar": "EZ-Bar Overhead Tricep Extension",
             "Tricep Pushdown": "Cable Tricep Pushdown", "Leg Curl": "Lying Leg Curl",
+            "Dumbbell Front Raise": "Dumbbell Front Raise", "Side Lateral Raises": "Dumbbell Lateral Raise", "Pull Ups": "Pull-Up",
+            "Incline Dumbell Press": "Incline Dumbbell Press", "Incline Dumbell Curl": "Incline Dumbbell Curl", "Dumbell Deadlift": "Dumbbell Deadlift",
+            "Rope Hammer Curls": "Cable Hammer Curl", "Preacher Curl Machine": "Machine Preacher Curl", "Preacher Hammer Curls": "Preacher Hammer Curl",
+            "Wide Grip Seated Row": "Wide Grip Seated Cable Row", "Close Grip Seated Rows": "Seated Cable Row", "Seated Row": "Seated Cable Row",
+            "Wide Grip Lat Pull Down": "Lat Pulldown", "Ab Crunch Machine": "Machine Seated Crunch", "Leg Press": "Leg Press",
+            "Tricep Push Down (Traingle Bar/ EZ Bar)": "V-Bar Tricep Pushdown", "Hip Abductors": "Machine Hip Abduction", "Hip Adductors": "Hip Adduction",
+            "Leg Extension": "Leg Extension", "Dumbbell Pullover": "Dumbbell Pullover", "Machine Pec Fly": "Machine Chest Fly",
+            "Single Arm Cable Lateral Raise": "Cable Lateral Raise", "Alternate Hammer Curl": "Dumbbell Hammer Curl",
+            "Single Arm Tricep Pushdown": "Single Arm Tricep Pushdown", "Dumbbell Shoulder Press": "Dumbbell Shoulder Press",
+            "Single Arm Rows": "Single-Arm Dumbbell Row", "Alternating Single Arm Pulldown": "One-Arm Lat Pulldown",
+            "Standing Decline Cable Chest Fly": "Cable Fly", "Flat Dumbbell Press": "Dumbbell Bench Press",
+            "Kneeling Cable Crunch With Rope": "Cable Crunch", "Calf Raise": "Standing Calf Raise", "Squats": "Barbell Back Squat",
+            "Reverse Grip Lat Pulldown": "Reverse Grip Lat Pulldown", "Cable Front Delt Raise": "Cable Front Raise", "Rear Delt Rope Pull": "Cable Face Pull",
+            "Overhead Triceps Extension": "Overhead Tricep Extension", "Barbell Bench Press - Medium Grip": "Barbell Bench Press",
+            "Dumbbell Bicep Curl": "Dumbbell Bicep Curl",
         ]
         for (name, library) in expected { #expect(Catalog.entry(for: exercise(name))?.name == library, "\(name)") }
         #expect(Catalog.entry(for: exercise("My own thing")) == nil)
