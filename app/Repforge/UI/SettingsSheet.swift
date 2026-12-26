@@ -381,6 +381,11 @@ private struct SettingsPageView: View {
                 }
                 .padding(.vertical, 6)
             }
+            if !ExerciseLibrary.exercises.isEmpty {
+                Section { LibraryCredit() } header: { Text("Credits") } footer: {
+                    Text("Pictures and instructions of the exercise library, recolored for this app. They are information, not medical advice.")
+                }
+            }
         case .data: EmptyView()
         }
         if let stage { Section { HStack { ProgressView(); Text(stage) } } }

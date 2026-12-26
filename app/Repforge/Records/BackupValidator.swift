@@ -218,7 +218,7 @@ enum BackupValidator {
     static func validate(_ row: ExerciseRecord) throws(BackupError) {
         try require(timestamp(row.createdAt) && timestamp(row.updatedAt), "invalid timestamp in exercises.")
         try require(text(row.name, 120) && text(row.defaultPrescriptionText, 200, allowEmpty: true) && order(row.sortOrder)
-                    && (row.catalogId.map { Vocabulary.catalogIds.contains($0) } ?? true), "invalid exercise or unknown catalog link.")
+                    && (row.catalogId.map { Vocabulary.isCatalogId($0) } ?? true), "invalid exercise or unknown catalog link.")
         try require(row.archivedAt.map { timestamp($0) } ?? true, "invalid archive timestamp.")
         try require(row.description.map { text($0, 500, allowEmpty: true) } ?? true, "invalid exercise description.")
         try require(row.restSeconds.map { (0...3600).contains($0) } ?? true, "invalid exercise rest.")

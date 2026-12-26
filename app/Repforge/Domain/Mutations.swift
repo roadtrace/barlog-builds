@@ -270,12 +270,22 @@ extension BackupData {
             guard matches.isEmpty else { throw fail("Possible saved matches exist. Review and link an existing exercise instead.") }
             target = IDs.make()
             exercises.append(ExerciseRecord(id: target, name: entry.name, defaultPrescriptionText: "", sortOrder: Double(clock.now),
-                                            catalogId: catalogId,
-                                            trackedMetrics: catalogId == "Plank" ? TrackedMetrics(reps: false, weight: false, duration: true) : nil,
+                                            catalogId: catalogId, muscleIds: entry.info.flatMap { $0.muscleIds.isEmpty ? nil : $0.muscleIds },
+                                            trackedMetrics: catalogId == "Plank" ? TrackedMetrics(reps: false, weight: false, duration: true) : entry.info?.metrics,
                                             createdAt: clock.now, updatedAt: clock.now))
         }
         if let workoutId { try setMembership(workoutId: workoutId, exerciseId: target, included: true) }
         return target
+    }
+
+    /// Gives an exercise the pictures and instructions of a library exercise. Everything else stays.
+    mutating func linkCatalog(exercise id: String, to catalogId: String, _ clock: Clock) throws {
+        guard let i = index(exercises, id, \.id), Catalog.entry(catalogId) != nil else { throw fail("Unknown exercise.") }
+        if let other = exercises.first(where: { $0.id != id && $0.catalogId == catalogId }) {
+            throw fail("\(other.name) already uses this library exercise.")
+        }
+        exercises[i].catalogId = catalogId
+        exercises[i].updatedAt = clock.now
     }
 
     // MARK: Sets (sets.ts)

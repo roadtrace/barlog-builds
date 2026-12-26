@@ -12,6 +12,8 @@ struct RepforgeApp: App {
 
     init() {
         CaretAtEnd.install()
+        // Reads the exercise library behind the splash, so the first screen that needs it does not wait.
+        Task.detached(priority: .userInitiated) { Catalog.warmUp() }
         // Original: the system Back arrow is white (black in light mode); the rest of the app keeps the green tint.
         UINavigationBar.appearance().tintColor = .label
         let model = AppModel()
