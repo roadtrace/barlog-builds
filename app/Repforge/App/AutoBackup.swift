@@ -111,6 +111,16 @@ enum BackupAccess {
         return (after, try? bookmark(url))
     }
 
+    @concurrent static func probe(_ mode: String) async {
+        let url = FileManager.default.temporaryDirectory, clock = ContinuousClock(), t0 = clock.now
+        NSLog("PROBE start %@", mode)
+        let data = try? url.bookmarkData(options: mode == "minimal" ? .minimalBookmark : [], includingResourceValuesForKeys: nil, relativeTo: nil)
+        let t1 = clock.now
+        var stale = false
+        let back = data.flatMap { try? URL(resolvingBookmarkData: $0, bookmarkDataIsStale: &stale) }
+        NSLog("PROBE done %@ create %@ resolve %@ bytes %d ok %d", mode, ms(t0, t1), ms(t1, clock.now), data?.count ?? 0, back == nil ? 0 : 1)
+    }
+
     static func ms(_ a: ContinuousClock.Instant, _ b: ContinuousClock.Instant) -> String { "\(Int(a.duration(to: b) / .milliseconds(1)))" }
 
     private static func bookmark(_ url: URL) throws -> Data {
@@ -210,6 +220,9 @@ final class AutoBackup {
 
     /// The app was opened: do what was not finished last time, and say so when it still fails.
     func open(_ app: AppModel) async {
+        // Preview only: time the call that asks for lasting access, then quit.
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-AccessProbe") { await BackupAccess.probe(args[i + 1]); exit(0) }
         guard !working else { return }
         await run(app.data, appVersion: app.appVersion)
         if state?.problem != nil { app.show("Automatic backup is not working. See Settings → Account.", seconds: 5) }
